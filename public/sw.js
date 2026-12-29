@@ -2,11 +2,12 @@
 // Stratégie :
 //  - Page (navigation) : network-first -> toujours la dernière version en ligne,
 //    repli sur le cache uniquement si hors-ligne.
-//  - Fichiers statiques (icônes, manifeste) : cache-first, complété par le réseau.
+//  - Fichiers statiques (icônes, manifeste, dessins) : cache-first, complété par le réseau.
+//  - Tout le reste (Montage, etc.) : le service worker n'y touche pas.
 //  - /api/* : jamais mis en cache (état, scores, auth passent toujours par le réseau).
-const CACHE = "cam-v2";
+const CACHE = "cam-v4";   // à augmenter dès que animaux.js, decor.js ou une icône change
 const SHELL = [
-  "/", "/manifest.webmanifest",
+  "/", "/manifest.webmanifest", "/animaux.js", "/decor.js",
   "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"
 ];
 
@@ -19,7 +20,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("cam-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -29,13 +30,13 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;                 // POST (scores, auth) -> réseau direct
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;       // ressources tierces -> on ne touche pas
-  if (url.pathname.startsWith("/api/")) return;     // API -> jamais de cache
+  if (!SHELL.includes(url.pathname)) return;        // uniquement les fichiers du jeu (ni API, ni Montage)
 
   // Page : on tente le réseau d'abord, et on garde une copie pour le hors-ligne
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req, { cache: "no-store" })
-        .then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)); return res; })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)); } return res; })
         .catch(() => caches.match("/").then((r) => r || caches.match(req)))
     );
     return;
@@ -45,7 +46,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.match(req).then((cached) =>
       cached ||
-      fetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; })
+      fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
         .catch(() => cached)
     )
   );

@@ -12,7 +12,7 @@ const authHandler = toNodeHandler(auth);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
-const MIME = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8",
+const MIME = { ".html":"text/html; charset=utf-8", ".js":"application/javascript; charset=utf-8",
   ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8", ".svg":"image/svg+xml",
   ".png":"image/png", ".ico":"image/x-icon", ".webmanifest":"application/manifest+json" };
 
@@ -22,6 +22,7 @@ const PLAY_MS = Number(process.env.PLAY_MS || 120_000); // 2 min de jeu
 const BREAK_MS = Number(process.env.BREAK_MS || 30_000); // 30 s pour voir les scores
 const CYCLE_MS = PLAY_MS + BREAK_MS;
 const EPOCH = 0;          // référence fixe : ne plus la changer une fois en prod
+const FLUSH_DELAY_MS = 5000;   // délai après le début de la pause avant d'enregistrer (laisse arriver les derniers scores)
 const KEEP_ROUNDS = 10;   // on ne garde que les dernières manches en mémoire
 const MAX_NAME = 24;
 // Retire emojis / pictogrammes / drapeaux d'un pseudo, compacte les espaces et tronque
@@ -48,6 +49,7 @@ async function initScoresDb() {
     score INTEGER, found INTEGER, total INTEGER,
     ts INTEGER)`);
   await scoresDb.execute(`CREATE INDEX IF NOT EXISTS idx_results_ts ON results(ts)`);
+  await scoresDb.execute(`CREATE INDEX IF NOT EXISTS idx_results_user ON results(user_id, score)`);
   await scoresDb.execute(`CREATE TABLE IF NOT EXISTS defs(mot TEXT PRIMARY KEY, def TEXT, ts INTEGER)`);
 }
 
@@ -183,11 +185,15 @@ async function getDefinition(mot) {
   return defs;
 }
 
-// Écrit en base les résultats des manches terminées (manche courante incluse dès la pause)
-async function flushFinishedRounds() {
+// Écrit en base les résultats des manches terminées (manche courante incluse 5 s après le début de la pause)
+let flushing = null;   // une seule écriture à la fois : les autres demandes attendent la même
+function flushFinishedRounds() {
+  return flushing ||= doFlush().finally(() => { flushing = null; });
+}
+async function doFlush() {
   const cur = currentRound();
   for (const [round, m] of scoresByRound) {
-    const finished = round < cur.round || (round === cur.round && cur.phase === "break");
+    const finished = round < cur.round || (round === cur.round && cur.phase === "break" && cur.breakMs - cur.msLeft >= FLUSH_DELAY_MS);
     if (!finished || flushedRounds.has(round)) continue;
     flushedRounds.add(round);
     const ts = Date.now();
@@ -201,6 +207,7 @@ async function flushFinishedRounds() {
         });
       } catch (err) { /* on n'interrompt pas le jeu pour un souci d'écriture */ }
     }
+    recordsCache = null;       // le palmarès a changé
     await captureAnimals(m);   // attribue les emojis d'animaux trouvés cette manche
   }
   if (flushedRounds.size > 200) {
@@ -223,6 +230,20 @@ async function topProportion(sinceMs) {
     args: [sinceMs],
   });
   return r.rows.map((x) => ({ username: x.username, prop: Number(x.prop), found: Number(x.found), total: Number(x.total) }));
+}
+
+// Palmarès gardé en mémoire : recalculé seulement quand il change (ou quand le jour change)
+let recordsCache = null;   // { day, data } ; data = promesse du résultat
+function getRecords() {
+  const w = windows();
+  if (recordsCache && recordsCache.day === w.day) return recordsCache.data;
+  const data = Promise.all([
+    topScores(w.day), topScores(w.week), topScores(w.all),
+    topProportion(w.day), topProportion(w.week), topProportion(w.all),
+  ]).then(([sd, sw, sa, pd, pw, pa]) => ({ scores: { day: sd, week: sw, all: sa }, props: { day: pd, week: pw, all: pa } }));
+  const entry = recordsCache = { day: w.day, data };
+  data.catch(() => { if (recordsCache === entry) recordsCache = null; });   // un échec n'est pas gardé
+  return data;
 }
 
 // Fenêtres : depuis minuit (jour) et depuis lundi (semaine), en heure de Paris ; all-time
@@ -282,7 +303,7 @@ function leaderboard(round, reveal = false) {
     .filter((e) => e.score > 0)              // joueurs AFK (0 point) masqués
     .sort((a, b) => b.score - a.score)
     .map((e) => reveal
-      ? { username: e.username, score: e.score, words: e.words || [], emojis: emojisFor(e.id) }
+      ? { username: e.username, score: e.score, words: e.words || [], emojis: emojisFor(e.id), animaux: animalsFor(e.id) }
       : { username: e.username, score: e.score, emojis: emojisFor(e.id) });
 }
 
@@ -368,12 +389,13 @@ const animalHolders = new Map();         // animal (normalisé) -> { id, name }
 async function loadAnimals() {
   await scoresDb.execute(`CREATE TABLE IF NOT EXISTS animals(name TEXT PRIMARY KEY, holder_id TEXT, holder_name TEXT, ts INTEGER)`);
   try {
-    const r = await scoresDb.execute("SELECT name, holder_id, holder_name FROM animals");
+    const r = await scoresDb.execute("SELECT a.name, a.holder_id, a.holder_name FROM animals a ORDER BY a.ts");   // le plus récent en dernier
     animalHolders.clear();
     for (const row of r.rows) animalHolders.set(String(row.name), { id: String(row.holder_id || ""), name: String(row.holder_name || "") });
   } catch {}
 }
 async function setAnimalHolder(animal, id, name) {
+  animalHolders.delete(animal);                              // le plus récent passe en dernier
   animalHolders.set(animal, { id, name });
   try { await scoresDb.execute({ sql: "INSERT OR REPLACE INTO animals(name, holder_id, holder_name, ts) VALUES(?,?,?,?)", args: [animal, id, name, Date.now()] }); } catch {}
 }
@@ -455,6 +477,7 @@ async function renameEverywhere(id, name) {
   }
   // palmarès (records jour/semaine/toujours)
   try { await scoresDb.execute({ sql: "UPDATE results SET username = ? WHERE user_id = ?", args: [name, id] }); } catch {}
+  recordsCache = null;
   // classements des manches encore en mémoire
   for (const m of scoresByRound.values()) { const e = m.get(id); if (e) e.username = name; }
   // arbre de parrainage
@@ -465,7 +488,7 @@ async function renameEverywhere(id, name) {
 // Création de compte / connexion : l'identité invité est reprise par le compte
 // (on garde le parrain ET les filleuls acquis en tant qu'invité)
 async function mergeReferral(accountId, guestId) {
-  if (!guestId || accountId === guestId) return false;
+  if (!guestId || accountId === guestId || isAccount(guestId)) return false;   // on ne reprend jamais un autre compte
   const g = referrals.get(guestId); if (!g) return false;
   const a = referrals.get(accountId); if (!a) return false;
   // le compte hérite du parrain de l'invité (sans créer de boucle)
@@ -481,6 +504,24 @@ async function mergeReferral(accountId, guestId) {
   try { await scoresDb.execute({ sql: "DELETE FROM referrals WHERE id = ?", args: [guestId] }); } catch {}
   await saveReferral(accountId);
   return true;
+}
+// Le compte récupère aussi les records et les animaux de l'invité
+async function mergeGuestData(accountId, guestId, name) {
+  players.delete(guestId);
+  for (const m of scoresByRound.values()) {              // manches encore en mémoire : on garde le meilleur des deux
+    const g = m.get(guestId); if (!g) continue;
+    const a = m.get(accountId);
+    m.delete(guestId);
+    if (!a || g.score > a.score) m.set(accountId, { ...g, id: accountId, username: name });
+  }
+  for (const h of animalHolders.values()) if (h.id === guestId) { h.id = accountId; h.name = name; }
+  await scoresDb.execute({ sql: "UPDATE animals SET holder_id = ?, holder_name = ? WHERE holder_id = ?", args: [accountId, name, guestId] });
+  await scoresDb.execute({ sql: "UPDATE results SET user_id = ?, username = ? WHERE user_id = ?", args: [accountId, name, guestId] });
+  const animal = companions.get(guestId);
+  if (animal && !companions.get(accountId)) await setCompanion(accountId, animal);
+  companions.delete(guestId);
+  await scoresDb.execute({ sql: "DELETE FROM companions WHERE id = ?", args: [guestId] });
+  recordsCache = null;
 }
 // Arbre public : on n'expose que les codes (jamais les ids internes)
 // Arbre public : SEULS LES COMPTES y figurent. Les invités gardent une fiche interne
@@ -524,6 +565,38 @@ async function setHiddenAnimals(id, list) {
   hiddenAnimals.set(id, set);
   try { await scoresDb.execute({ sql: "INSERT OR REPLACE INTO animal_prefs(id, hidden, ts) VALUES(?,?,?)", args: [id, JSON.stringify([...set]), Date.now()] }); } catch {}
 }
+// ---------- Compagnon : l'animal affiché dans le paysage du joueur ----------
+// On garde le dernier choisi même s'il est pris par un autre : le paysage reste alors vide, à sa couleur.
+const companions = new Map();            // id -> animal
+async function loadCompanions() {
+  await scoresDb.execute(`CREATE TABLE IF NOT EXISTS companions(id TEXT PRIMARY KEY, animal TEXT, ts INTEGER)`);
+  try {
+    const r = await scoresDb.execute("SELECT c.id, c.animal FROM companions c");
+    companions.clear();
+    for (const row of r.rows) companions.set(String(row.id), String(row.animal || ""));
+  } catch {}
+}
+async function setCompanion(id, animal) {
+  companions.set(id, animal);
+  try { await scoresDb.execute({ sql: "INSERT OR REPLACE INTO companions(id, animal, ts) VALUES(?,?,?)", args: [id, animal, Date.now()] }); } catch {}
+}
+const heldBy = (id) => id ? [...animalHolders].filter(([, h]) => h.id === id).map(([animal]) => animal) : [];
+const holds = (id, animal) => (animalHolders.get(animal) || {}).id === id;
+// { compagnon, perdu } : "" = n'a jamais eu d'animal ; perdu = un autre joueur l'a pris
+async function companionOf(id) {
+  let animal = companions.get(id) || "";
+  if (!animal) {                                             // jamais choisi : le dernier animal gagné
+    animal = heldBy(id).pop() || "";
+    if (animal) await setCompanion(id, animal);
+  }
+  return { compagnon: animal, perdu: !!animal && !holds(id, animal) };
+}
+
+// Animaux (non masqués) détenus par un joueur
+function animalsFor(id) {
+  const hidden = hiddenAnimals.get(id);
+  return heldBy(id).filter((a) => !(hidden && hidden.has(a)));
+}
 // Emojis (uniques, non masqués) détenus par un joueur
 function emojisFor(id) {
   if (!id) return [];
@@ -546,9 +619,40 @@ async function captureAnimals(roundMap) {
     }
     if (best) {
       const cur = animalHolders.get(animal);
-      if (!cur || cur.id !== (best.id || "")) await setAnimalHolder(animal, best.id || "", best.username);
+      if (!cur || cur.id !== (best.id || "")) {
+        const seul = !heldBy(best.id).length;                 // il n'en avait plus aucun : celui-ci l'accompagne
+        await setAnimalHolder(animal, best.id || "", best.username);
+        if (seul && best.id) await setCompanion(best.id, animal);
+      }
     }
   }
+}
+
+// ---------- Météo (Open-Meteo, gratuit et sans clé) ----------
+// Le serveur garde les réponses en mémoire : une seule demande par ville toutes les 15 minutes.
+const METEO_URL = process.env.METEO_URL || "https://api.open-meteo.com";
+const GEO_URL = process.env.GEO_URL || "https://geocoding-api.open-meteo.com";
+const remote = new Map();                // adresse -> { until, data (promesse) }
+function fetchCached(url, ttl) {
+  const hit = remote.get(url);
+  if (hit && hit.until > Date.now()) return hit.data;
+  const data = fetch(url, { signal: AbortSignal.timeout(6000) })
+    .then((r) => { if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+  data.catch(() => { if ((remote.get(url) || {}).data === data) remote.delete(url); });   // un échec n'est pas gardé
+  remote.delete(url); remote.set(url, { until: Date.now() + ttl, data });
+  if (remote.size > 500) remote.delete(remote.keys().next().value);                       // la plus ancienne
+  return data;
+}
+async function getWeather(lat, lon) {
+  const j = await fetchCached(`${METEO_URL}/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code&daily=sunrise,sunset&timezone=auto&timeformat=unixtime&forecast_days=2`, 15 * 60_000);
+  return { code: Number(j.current.weather_code), lever: j.daily.sunrise, coucher: j.daily.sunset };   // en secondes UTC
+}
+async function findCities(q) {
+  const j = await fetchCached(`${GEO_URL}/v1/search?name=${encodeURIComponent(q)}&count=5&language=fr`, 24 * 3600_000);
+  return (j.results || []).map((v) => ({
+    nom: v.name, lat: v.latitude, lon: v.longitude,
+    ou: [v.admin1, v.country_code === "FR" ? "" : v.country].filter(Boolean).join(", "),
+  }));
 }
 
 // ---------- Helpers HTTP ----------
@@ -591,11 +695,14 @@ async function serveStatic(res, pathname) {
 // ---------- Routes ----------
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, CORS); return res.end(); }
-  const { pathname, searchParams } = new URL(req.url, "http://x");
+  let url;
+  try { url = new URL(req.url, "http://x"); }
+  catch { return send(res, 400, { error: "bad_url" }); }   // ex. « // » : ne doit pas arrêter le serveur
+  const { pathname, searchParams } = url;
 
   try {
     // Auth : inscription, connexion (email/Google), session, déconnexion
-    if (pathname.startsWith("/api/auth/")) return authHandler(req, res);
+    if (pathname.startsWith("/api/auth/")) return await authHandler(req, res);
 
     // État courant : seed de la manche + phase + temps restant + classement
     if (req.method === "GET" && pathname === "/api/state") {
@@ -627,9 +734,10 @@ const server = http.createServer(async (req, res) => {
         if (before && before !== username) await renameEverywhere(id, username);
         if (authenticated && typeof body.guestId === "string" && body.guestId.trim())
           merged = await mergeReferral(id, body.guestId.trim());        // le compte reprend l'identité invité
+        if (merged) await mergeGuestData(id, body.guestId.trim(), username);
         if (typeof body.ref === "string" && body.ref) await linkReferral(id, body.ref);
       } catch {}
-      return send(res, 200, { id, username, authenticated, code, merged, ...currentRound() });
+      return send(res, 200, { id, username, authenticated, code, merged, ...await companionOf(id), ...currentRound() });
     }
 
     // Envoyer son score + ses mots pour la manche courante
@@ -652,12 +760,7 @@ const server = http.createServer(async (req, res) => {
     // Palmarès persistant : meilleurs scores + meilleure proportion (jour / semaine / all-time)
     if (req.method === "GET" && pathname === "/api/records") {
       await flushFinishedRounds().catch(() => {});   // inclut la manche qui vient de finir
-      const w = windows();
-      const [sd, sw, sa, pd, pw, pa] = await Promise.all([
-        topScores(w.day), topScores(w.week), topScores(w.all),
-        topProportion(w.day), topProportion(w.week), topProportion(w.all),
-      ]);
-      return send(res, 200, { scores: { day: sd, week: sw, all: sa }, props: { day: pd, week: pw, all: pa } });
+      return send(res, 200, await getRecords());
     }
 
     // Définition d'un mot (Wiktionnaire, mise en cache)
@@ -715,7 +818,29 @@ const server = http.createServer(async (req, res) => {
         if (h.id === id) held.push(animal);
         if (h.name) holders[animal] = h.name;                 // qui détient chaque animal
       }
-      return send(res, 200, { animals: ANIMAL_LIST, held, holders, hidden: [...(hiddenAnimals.get(id) || [])] });
+      return send(res, 200, { animals: ANIMAL_LIST, held, holders, hidden: [...(hiddenAnimals.get(id) || [])], ...(id ? await companionOf(id) : {}) });
+    }
+    // Choisir son compagnon parmi les animaux qu'on détient
+    if (req.method === "POST" && pathname === "/api/animals/companion") {
+      const body = await readBody(req);
+      const id = typeof body.id === "string" ? body.id.trim() : "", animal = String(body.animal || "");
+      if (!id || !holds(id, animal)) return send(res, 409, { error: "not_held", ...(id ? await companionOf(id) : {}) });
+      await setCompanion(id, animal);
+      return send(res, 200, { ok: true, ...await companionOf(id) });
+    }
+
+    // Météo d'une ville (pour le paysage) et recherche de villes
+    if (req.method === "GET" && pathname === "/api/meteo") {
+      const lat = parseFloat(searchParams.get("lat")), lon = parseFloat(searchParams.get("lon"));
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return send(res, 400, { error: "bad_place" });
+      try { return send(res, 200, await getWeather(lat.toFixed(1), lon.toFixed(1))); }
+      catch { return send(res, 502, { error: "weather_unavailable" }); }
+    }
+    if (req.method === "GET" && pathname === "/api/villes") {
+      const q = (searchParams.get("q") || "").trim().toLowerCase().slice(0, 60);
+      if (q.length < 2) return send(res, 200, { villes: [] });
+      try { return send(res, 200, { villes: await findCities(q) }); }
+      catch { return send(res, 502, { error: "cities_unavailable" }); }
     }
     // Enregistrer les animaux masqués d'un joueur (affecte l'affichage pour tous)
     if (req.method === "POST" && pathname === "/api/animals/hide") {
@@ -757,6 +882,7 @@ try {
   await initScoresDb();
   await loadAnimals();
   await loadAnimalPrefs();
+  await loadCompanions();
   await loadReferrals();
   setInterval(() => { flushFinishedRounds().catch(() => {}); }, Number(process.env.FLUSH_MS || 10_000));
 } catch (e) {
@@ -770,6 +896,8 @@ process.on("SIGHUP", async () => {
     await loadReferrals();
     await loadAnimals();
     await loadAnimalPrefs();
+    await loadCompanions();
+    recordsCache = null;
     console.log(`↻ Rechargé depuis la base : ${referrals.size} joueur(s), ${animalHolders.size} animal/animaux attribué(s)`);
   } catch (e) { console.error("⚠ Rechargement impossible :", e.message); }
 });
