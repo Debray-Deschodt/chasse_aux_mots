@@ -349,10 +349,10 @@ function animauxTenus(round) {
   return tenus;
 }
 function animauxDe(id, tenus) {
-  const L = tenus.get(id) || [], caches = hiddenAnimals.get(id);
+  const L = tenus.get(id) || [];
   let compagnon = companions.get(id) || "";
   if (!compagnon || (!heldBy(id).length && L.length)) compagnon = L[L.length - 1] || "";
-  return { compagnon: L.includes(compagnon) ? compagnon : "", animaux: L.filter((a) => !(caches && caches.has(a))) };
+  return { compagnon: L.includes(compagnon) ? compagnon : "", animaux: L };
 }
 
 function recordScore(id, round, score, words, total) {
@@ -437,14 +437,14 @@ const animalHolders = new Map();         // animal (normalisé) -> { id, name }
 async function loadAnimals() {
   await scoresDb.execute(`CREATE TABLE IF NOT EXISTS animals(name TEXT PRIMARY KEY, holder_id TEXT, holder_name TEXT, ts INTEGER)`);
   try {
-    const r = await scoresDb.execute("SELECT a.name, a.holder_id, a.holder_name FROM animals a ORDER BY a.ts");   // le plus récent en dernier
+    const r = await scoresDb.execute("SELECT a.name, a.holder_id, a.holder_name, a.ts FROM animals a ORDER BY a.ts");   // le plus récent en dernier
     animalHolders.clear();
-    for (const row of r.rows) animalHolders.set(String(row.name), { id: String(row.holder_id || ""), name: String(row.holder_name || "") });
+    for (const row of r.rows) animalHolders.set(String(row.name), { id: String(row.holder_id || ""), name: String(row.holder_name || ""), ts: Number(row.ts) || 0 });
   } catch {}
 }
 async function setAnimalHolder(animal, id, name) {
   animalHolders.delete(animal);                              // le plus récent passe en dernier
-  animalHolders.set(animal, { id, name });
+  animalHolders.set(animal, { id, name, ts: Date.now() });
   try { await scoresDb.execute({ sql: "INSERT OR REPLACE INTO animals(name, holder_id, holder_name, ts) VALUES(?,?,?,?)", args: [animal, id, name, Date.now()] }); } catch {}
 }
 
@@ -598,21 +598,62 @@ function referralTree() {
   return nodes;
 }
 
-// Préférences d'affichage : chaque joueur peut masquer certains de ses emojis (pour lui ET pour les autres)
-const hiddenAnimals = new Map();         // id -> Set(noms normalisés masqués)
-async function loadAnimalPrefs() {
-  await scoresDb.execute(`CREATE TABLE IF NOT EXISTS animal_prefs(id TEXT PRIMARY KEY, hidden TEXT, ts INTEGER)`);
-  try {
-    const r = await scoresDb.execute("SELECT id, hidden FROM animal_prefs");
-    hiddenAnimals.clear();
-    for (const row of r.rows) { try { hiddenAnimals.set(String(row.id), new Set(JSON.parse(row.hidden || "[]"))); } catch {} }
-  } catch {}
+// ---------- Depuis combien de jours chaque animal n'est plus apparu dans une grille ----------
+// Les grilles ne dépendent que du numéro de la manche : on peut donc recalculer celles du passé.
+// ATTENTION : ce code doit rester identique à gridFromSeed() dans public/index.html, sinon les jours seront faux.
+const GRILLES_DEPUIS = Date.UTC(2026, 6, 6);                 // les lettres rares datent du 5 juillet 2026 : avant, les grilles étaient différentes
+const DES = ["EEEEAA","AAAEEN","IIOOUU","EEEIIA","RRTTNN","SSLLRR","TTNNDD","MMPPBB","CCDDGG","FFVVHH","LLNNRR","SSTTEE","OOUUEE","AIEOUE","RSTLNE","DPMBCG"];
+const LETTRES_RARES = "JKQWXYZ".repeat(12) + "ABCDEFGHILMNOPRSTUV";
+function grille(manche) {                                    // les 16 lettres, ligne par ligne, en minuscules
+  let a = 2166136261 >>> 0;
+  for (const c of "round-" + manche) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+  const hasard = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const des = DES.slice();
+  for (let i = des.length - 1; i > 0; i--) { const j = (hasard() * (i + 1)) | 0; [des[i], des[j]] = [des[j], des[i]]; }
+  const g = des.map((d) => d[(hasard() * d.length) | 0]);
+  for (let i = 0; i < 16; i++) if (hasard() < 0.0153) g[i] = LETTRES_RARES[(hasard() * LETTRES_RARES.length) | 0];
+  return g.join("").toLowerCase();
 }
-async function setHiddenAnimals(id, list) {
-  const set = new Set((Array.isArray(list) ? list : []).filter((n) => NORM_ANIMOJI[n]));   // seulement des animaux connus
-  hiddenAnimals.set(id, set);
-  try { await scoresDb.execute({ sql: "INSERT OR REPLACE INTO animal_prefs(id, hidden, ts) VALUES(?,?,?)", args: [id, JSON.stringify([...set]), Date.now()] }); } catch {}
+const VOISINES = Array.from({ length: 16 }, (_, p) => Array.from({ length: 16 }, (_, q) => q).filter((q) => q !== p && Math.abs((q >> 2) - (p >> 2)) < 2 && Math.abs((q & 3) - (p & 3)) < 2));
+function dansLaGrille(g, mot) {
+  const suite = (p, i, prises) => g[p] === mot[i] && (i === mot.length - 1 || VOISINES[p].some((q) => !(prises >> q & 1) && suite(q, i + 1, prises | 1 << q)));
+  for (let p = 0; p < 16; p++) if (suite(p, 0, 1 << p)) return true;
+  return false;
 }
+const vus = new Map();                                       // animal -> dernière manche terminée où son nom était dans la grille
+let vusJusqua = -1, vusPrets = false;
+const mancheFinie = () => { const c = currentRound(); return c.phase === "break" ? c.round : c.round - 1; };   // jamais la grille en cours : ce serait un indice
+async function remonteLesGrilles() {                         // au démarrage : du plus récent au plus ancien, par petits bouts pour ne pas gêner le jeu
+  const noms = Object.keys(NORM_ANIMOJI), debut = Math.floor((GRILLES_DEPUIS - EPOCH) / CYCLE_MS);
+  vusJusqua = mancheFinie();
+  let reste = noms, t = Date.now();
+  for (let m = vusJusqua; m >= debut && reste.length; m--) {
+    const g = grille(m);
+    if (reste.some((n) => dansLaGrille(g, n))) { for (const n of reste) if (dansLaGrille(g, n) && !vus.has(n)) vus.set(n, m); reste = reste.filter((n) => !vus.has(n)); }
+    if (Date.now() - t > 8) { await new Promise((r) => setTimeout(r, 8)); t = Date.now(); }
+  }
+  vusPrets = true;
+}
+// { animal: nombre de jours } ; 0 = aujourd'hui, absent = jamais vu ; null = calcul pas encore fini
+function joursSansVoir() {
+  if (!vusPrets) return null;
+  for (const fin = mancheFinie(); vusJusqua < fin;) {
+    const g = grille(++vusJusqua);
+    for (const n in NORM_ANIMOJI) if (dansLaGrille(g, n)) vus.set(n, vusJusqua);
+  }
+  const jour = startOfDayParis(), out = {};
+  for (const n in NORM_ANIMOJI) {
+    const t = vus.has(n) ? EPOCH + vus.get(n) * CYCLE_MS : (animalHolders.get(n) || {}).ts;      // sinon, le jour où il a été gagné
+    if (t) out[n] = Math.max(0, Math.round((jour - startOfDayParis(t)) / 86_400_000));
+  }
+  return out;
+}
+
 // ---------- Compagnon : l'animal affiché dans le paysage du joueur ----------
 // On garde le dernier choisi même s'il est pris par un autre : le paysage reste alors vide, à sa couleur.
 const companions = new Map();            // id -> animal
@@ -640,13 +681,12 @@ async function companionOf(id) {
   return { compagnon: animal, perdu: !!animal && !holds(id, animal) };
 }
 
-// Emojis (uniques, non masqués) détenus par un joueur
+// Emojis (uniques) détenus par un joueur
 function emojisFor(id) {
   if (!id) return [];
-  const hidden = hiddenAnimals.get(id);
   const out = [], seen = new Set();
   for (const [animal, h] of animalHolders) {
-    if (h.id === id && !(hidden && hidden.has(animal))) {
+    if (h.id === id) {
       const e = NORM_ANIMOJI[animal]; if (e && !seen.has(e)) { seen.add(e); out.push(e); }
     }
   }
@@ -863,7 +903,7 @@ const server = http.createServer(async (req, res) => {
         if (h.id === id) held.push(animal);
         if (h.name) holders[animal] = h.name;                 // qui détient chaque animal
       }
-      return send(res, 200, { animals: ANIMAL_LIST, held, holders, hidden: [...(hiddenAnimals.get(id) || [])], ...(id ? await companionOf(id) : {}) });
+      return send(res, 200, { animals: ANIMAL_LIST, held, holders, jours: joursSansVoir(), ...(id ? await companionOf(id) : {}) });
     }
     // Choisir son compagnon parmi les animaux qu'on détient
     if (req.method === "POST" && pathname === "/api/animals/companion") {
@@ -887,15 +927,6 @@ const server = http.createServer(async (req, res) => {
       try { return send(res, 200, { villes: await findCities(q) }); }
       catch { return send(res, 502, { error: "cities_unavailable" }); }
     }
-    // Enregistrer les animaux masqués d'un joueur (affecte l'affichage pour tous)
-    if (req.method === "POST" && pathname === "/api/animals/hide") {
-      const body = await readBody(req);
-      const id = typeof body.id === "string" ? body.id.trim() : "";
-      if (!id) return send(res, 400, { error: "no_id" });
-      await setHiddenAnimals(id, body.hidden);
-      return send(res, 200, { ok: true, hidden: [...(hiddenAnimals.get(id) || [])] });
-    }
-
     // Classement d'une manche précise (ou la courante par défaut)
     if (req.method === "GET" && pathname === "/api/leaderboard") {
       const cur = currentRound();
@@ -926,7 +957,6 @@ try {
 try {
   await initScoresDb();
   await loadAnimals();
-  await loadAnimalPrefs();
   await loadCompanions();
   await loadReferrals();
   setInterval(() => { flushFinishedRounds().catch(() => {}); }, Number(process.env.FLUSH_MS || 10_000));
@@ -940,7 +970,6 @@ process.on("SIGHUP", async () => {
   try {
     await loadReferrals();
     await loadAnimals();
-    await loadAnimalPrefs();
     await loadCompanions();
     recordsCache = null;
     console.log(`↻ Rechargé depuis la base : ${referrals.size} joueur(s), ${animalHolders.size} animal/animaux attribué(s)`);
@@ -948,6 +977,7 @@ process.on("SIGHUP", async () => {
 });
 
 server.listen(PORT, () => {
+  remonteLesGrilles().catch((e) => console.error("⚠ Jours des animaux :", e.message));
   const g = process.env.GOOGLE_CLIENT_ID ? "email + Google" : "email (Google non configuré)";
   console.log(`Chasse aux mots — serveur sur :${PORT} (manche ${PLAY_MS / 1000}s + pause ${BREAK_MS / 1000}s) — auth: ${g}`);
 });

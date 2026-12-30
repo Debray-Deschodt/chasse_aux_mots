@@ -177,9 +177,7 @@ body:not(.online) #recordsBtn{display:none}
 .rtabs{display:flex; gap:6px; margin:6px 0 14px}
 .rtab{flex:1; padding:7px 4px; border:1px solid var(--line); border-radius:8px; background:#fff; font:inherit; font-weight:700; font-size:11.5px; letter-spacing:.03em; cursor:pointer; color:var(--ink)}
 .rtab.on{background:var(--magenta); color:#fff; border-color:var(--magenta)}
-.authsep{color:var(--muted); font-size:11px; letter-spacing:.12em; margin:4px 0}
 .autherr{color:var(--magenta); font-size:13px; font-weight:600; min-height:16px; margin:2px 0}
-.account-name{font-family:var(--display); font-size:22px; color:var(--magenta); margin:6px 0 2px;}
 .icobtn{display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line); background:#fff; color:var(--ink);
   font:inherit; font-size:11px; font-weight:700; letter-spacing:.05em; padding:7px 12px; border-radius:8px; cursor:pointer}
 .icobtn:active{transform:translateY(1px)}
@@ -338,8 +336,6 @@ button:focus-visible, input:focus-visible, .word:focus-visible{outline:2px solid
 .rtab.on{background:var(--nuit); color:var(--papier)}
 .anhint, .autherr{font-size:14px; letter-spacing:0; font-weight:400}
 .autherr, .anhint.warn{font-weight:500}
-.authsep{font-size:14px; letter-spacing:0}
-.account-name{color:var(--nuit)}
 .tstats, .crumbs, .prow .pk, .discsel .go, .discfs, .disc .hub{letter-spacing:0; font-size:13px; font-weight:500}
 .disc .hub{font-size:12px}
 .disc .pill.me{fill:var(--fond)}
@@ -386,19 +382,19 @@ button:focus-visible, input:focus-visible, .word:focus-visible{outline:2px solid
 .choix{flex:none; min-height:62px; padding:6px 20px 0; display:flex; align-items:center; justify-content:space-between; gap:12px}
 .choix .nm{font-family:var(--display); font-size:24px; line-height:1.1}
 .choix .et{font-size:15px; line-height:1.3}
-.choix .switch{background:rgba(255,255,255,.28)}
-.choix .switch.on{background:var(--papier)}
-.choix .switch.on .knob{background:var(--fond)}
-.choix label{display:flex; align-items:center; gap:9px; font-size:15px}
 .rtabs{flex:none; gap:8px; margin:0 0 12px}
-.cases{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scrollbar-width:thin;
-  display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); grid-auto-rows:76px; gap:7px; padding-bottom:max(16px, env(safe-area-inset-bottom))}
-.case{min-width:0; padding:0; border:none; border-radius:12px; background:#e7e0d2; color:var(--nuit); font-size:clamp(12.5px, 3.6vw, 14px); line-height:1.2;
+.cases{flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scrollbar-width:thin;
+  display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-rows:84px; gap:7px; padding-bottom:max(16px, env(safe-area-inset-bottom))}
+.case{position:relative; min-width:0; overflow:hidden; padding:0; border:none; border-radius:12px; background:#e7e0d2; color:var(--nuit); font-size:clamp(12.5px, 3.6vw, 14px); line-height:1.2;
   display:flex; flex-direction:column; align-items:center; justify-content:center}
 button.case{cursor:pointer}
 .case i{font-style:normal; font-size:29px; line-height:1.2}
 .case.on{background:var(--fond); color:var(--papier)}
-.case.cache i{opacity:.4}
+button.case{padding-top:14px}                                    /* la place de la pastille */
+.case small{position:absolute; top:4px; right:4px; padding:1px 5px 2px; border-radius:5px; background:rgba(38,34,30,.11); font-size:12px; font-weight:700; line-height:1.25}
+.case small.vieux{background:var(--rose); color:#fff}
+.case.on small{background:rgba(255,255,255,.2)}
+#animalsModal, #ficheModal{touch-action:pan-y}                   /* sur iPhone, la page ne glisse plus de côté */
 .vide{padding:22px 20px 8px; font-size:17px; line-height:1.4}
 .vide b{display:block; font-family:var(--display); font-weight:400; font-size:24px; line-height:1.2; margin-bottom:8px}
 .feuille > *{flex:none}
@@ -701,6 +697,40 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
 #defText{margin:0; font-size:18px; line-height:1.5}
 #defText p{margin:0 0 10px}
 @media (min-width:520px){ #defModal{align-items:center} #defCard{border-radius:16px} }
+
+/* ==================== Compte : connexion, mot de passe oublié, Mon compte ==================== */
+.feuille.page{display:block; padding:22px 20px max(24px, env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain}
+.page p{margin:0 0 18px; color:inherit; font-size:17px; line-height:1.45} .page p b{overflow-wrap:anywhere}
+.page .btn{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:52px; font-size:17px; font-weight:700}
+.btn.rose{background:var(--rose); color:#fff; border:none} .btn[disabled]{opacity:.6}
+.ou{display:flex; align-items:center; gap:12px; margin:14px 0; font-size:15px} .ou::before, .ou::after{content:""; flex:1; height:1px; background:rgba(38,34,30,.18)}
+.champ{display:block; margin-bottom:16px} .champ > span:first-child, .champ > label{display:block; margin-bottom:6px; font-size:15px; font-weight:700}
+.champ > div{position:relative}
+.page .champ input{box-sizing:border-box; width:100%; height:52px; padding:0 14px; border:1.5px solid rgba(38,34,30,.35); border-radius:10px; font-size:18px; font-weight:500} .page .champ div input{padding-right:78px}
+.page .champ input:focus{border-color:var(--rose)}
+.voir{position:absolute; right:2px; top:4px; height:44px; padding:0 12px; border:none; background:none; color:var(--nuit); font-size:15px; font-weight:500; text-decoration:underline; text-underline-offset:3px; cursor:pointer}
+.lien{display:block; margin:6px auto 0; min-height:44px; padding:0 8px; border:none; background:none; color:inherit; font-size:17px; font-weight:500; text-decoration:underline; text-underline-offset:4px; cursor:pointer}
+.lien.droite{margin:-14px -8px 0 auto; font-size:16px; font-weight:700}
+.page .autherr, .compte .autherr{margin:0; min-height:0; font-size:16px; line-height:1.35; font-weight:700; letter-spacing:0} .page .autherr:not(:empty){margin:0 0 12px; color:#b80f48}
+.code{position:relative; display:flex; gap:8px} .code b{flex:1; height:58px; display:flex; align-items:center; justify-content:center; border:1.5px solid rgba(38,34,30,.35); border-radius:10px; background:#fff; font-family:var(--display); font-weight:400; font-size:30px}
+.page .code input{position:absolute; inset:0; height:100%; opacity:0; cursor:text} .code:focus-within .ici{border-color:var(--rose); box-shadow:inset 0 0 0 1px var(--rose)}
+
+.overlay.plein > .card.compte{display:block; max-width:none; padding:0; overflow-x:hidden; overflow-y:auto}
+.compte .scene{height:calc(clamp(210px, 35.5svh, 380px) + env(safe-area-inset-top)); max-height:none; margin:0; -webkit-mask-image:none; mask-image:none}
+.fondcompte{position:absolute; inset:0} .fondcompte svg{position:absolute; inset:0; width:100%; height:100%}
+.compte .bete{position:absolute; left:0; right:0; bottom:3.5%; height:min(210px, 58%)} .compte .bete svg{width:100%; height:100%}
+.card.compte h2{position:absolute; left:max(20px, calc(50vw - 210px)); top:calc(18px + env(safe-area-inset-top)); margin:0; padding:3px 12px 4px; background:var(--rose); color:#fff; font-size:clamp(22px, 6.4vw, 25px); line-height:1.2; white-space:nowrap; transform:rotate(-2deg)}
+.compte #auClose{position:absolute; right:max(12px, calc(50vw - 218px)); top:calc(14px + env(safe-area-inset-top)); width:44px; height:44px; padding:0; border:none; background:none; color:inherit; cursor:pointer}
+.compte #auClose svg{display:block; width:30px; height:30px; margin:auto; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round}
+.comptebas{box-sizing:border-box; width:100%; max-width:460px; margin:0 auto; padding:12px 20px max(24px, env(safe-area-inset-bottom)); color:var(--papier)}
+.grandnom{font-family:var(--display); font-size:clamp(30px, 11vw, 44px); line-height:1.2; text-transform:uppercase; overflow-wrap:anywhere}
+.lig{box-sizing:border-box; display:flex; align-items:center; gap:12px; min-height:68px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.2)}
+.lig > span{flex:1; min-width:0; font-size:18px; font-weight:700; line-height:1.3; overflow-wrap:anywhere} .lig small{display:block; font-size:14px; font-weight:500; opacity:.8}
+.lig > button{flex:none; height:44px; padding:0 15px; border:none; border-radius:10px; background:#e7e0d2; color:var(--nuit); font-size:15px; font-weight:700; cursor:pointer}
+.card.compte .lig input{flex:1; min-width:0; height:46px; padding:0 12px; border:none; font-size:18px; font-weight:700}
+.compte .autherr:not(:empty){padding:10px 0; color:var(--papier)}
+.compte .btn{width:100%; min-height:52px; margin-top:22px; border:none; background:rgba(255,255,255,.14); color:var(--papier); font-size:17px; font-weight:700}
+@media (min-width:900px) and (min-height:560px){ .card.compte h2{font-size:38px} }
 </style>
 </head>
 <body>
@@ -757,7 +787,7 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
 </div>
 
 <!-- Auth modal (indépendante du jeu) -->
-<div class="overlay" id="authModal" hidden>
+<div class="overlay plein" id="authModal" hidden>
   <div class="card" id="authCard"><!-- filled by JS --></div>
 </div>
 
@@ -819,6 +849,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   // (pour que F/V/H/S… puissent dépasser le plafond des dés) => tout mot du dico devient possible.
   const INJ_POOL = "JKQWXYZ".repeat(12) + "ABCDEFGHILMNOPRSTUV";
   const INJ_Q = 0.0153;   // proba PAR CASE : ~mêmes proportions de lettres rares qu'avant
+  // le serveur a la même fonction, grille(), pour dater les animaux : à changer aux deux endroits
   function gridFromSeed(seed){
     const rand = mulberry32(hashSeed("round-" + seed));
     const dice = DICE.slice();
@@ -1585,72 +1616,147 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     updateAccountUI();
   }
   function onAccountClick(){ NET.authenticated ? openAccount() : openAuth("signin"); }
-  function closeAuth(){ el("authModal").hidden = true; }
+  function closeAuth(){ el("authModal").hidden = true; el("authCard").innerHTML = ""; }
 
-  function openAuth(mode){
-    const signup = mode === "signup";
-    el("authCard").innerHTML = `
-      <div class="kicker">Compte</div>
-      <h2>${signup ? "Créer un compte" : "Connexion"}</h2>
-      <p>Connecte-toi pour garder ton pseudo et tes scores d'un jour à l'autre.</p>
-      <div class="stack">
-        <button class="btn ghost" id="googleBtn">Continuer avec Google</button>
-        <div class="authsep">ou par email</div>
-        ${signup ? `<input id="auName" placeholder="Pseudo" autocomplete="nickname">` : ""}
-        <input id="auEmail" type="email" placeholder="Email" autocomplete="email">
-        <input id="auPass" type="password" placeholder="Mot de passe (8 min.)" autocomplete="${signup ? "new-password" : "current-password"}">
-        <div class="autherr" id="auErr"></div>
-        <button class="btn primary" id="auSubmit">${signup ? "Créer le compte" : "Se connecter"}</button>
-        <button class="btn ghost" id="auToggle">${signup ? "J'ai déjà un compte" : "Créer un compte"}</button>
-        <button class="btn ghost" id="auClose">Fermer</button>
-      </div>`;
-    el("googleBtn").onclick = doGoogle;
-    el("auSubmit").onclick = () => doEmail(signup);
-    el("auToggle").onclick = () => openAuth(signup ? "signin" : "signup");
-    el("auClose").onclick = closeAuth;
-    el("auPass").onkeydown = (e) => { if (e.key === "Enter") doEmail(signup); };
+  // Toutes les pages du compte : connexion, creer, oubli, code, compte, passe
+  let authMail = "", authSession = null;                        // l'adresse suit d'une page à l'autre
+  const ERREURS = { INVALID_EMAIL_OR_PASSWORD: "E-mail ou mot de passe incorrect.", INVALID_EMAIL: "Cette adresse e-mail n'est pas valide.", PASSWORD_TOO_SHORT: "8 caractères minimum.",
+    PASSWORD_TOO_LONG: "Mot de passe trop long.", INVALID_PASSWORD: "Le mot de passe actuel n'est pas le bon.", INVALID_OTP: "Ce code n'est pas le bon.", OTP_EXPIRED: "Ce code n'est plus valable, demandes-en un autre.",
+    TOO_MANY_ATTEMPTS: "Trop d'essais, demande un autre code.", MAIL_INDISPONIBLE: "L'envoi de mails n'est pas disponible pour l'instant.", ATTENDS: "Un code est déjà parti. Attends un peu avant d'en redemander un." };
+  async function authPost(chemin, corps){                       // null si tout va bien, sinon le message à afficher
+    let r; try { r = await apiPost("/api/auth" + chemin, corps); } catch { return "Pas de réseau, réessaie."; }
+    if (r.status === 200) return null;
+    const c = (r.json && r.json.code) || "";
+    if (ERREURS[c]) return ERREURS[c];
+    if (c.startsWith("USER_ALREADY_EXISTS")) return "Un compte existe déjà avec cet e-mail.";
+    return r.status === 429 ? "Trop d'essais, attends une minute." : "Ça n'a pas marché, réessaie.";
+  }
+  const champ = (id, nom, plus) => `<label class="champ"><span>${nom}</span><input id="${id}" ${plus}></label>`;
+  const champPasse = (id, nom, neuf) => `<div class="champ"><label for="${id}">${nom}</label><div><input id="${id}" type="password" minlength="8" maxlength="128" required autocomplete="${neuf ? "new" : "current"}-password"${neuf ? ' placeholder="8 caractères min."' : ""}><button type="button" class="voir" data-voir="${id}">Voir</button></div></div>`;
+  const champMail = () => champ("auEmail", "E-mail", `type="email" name="email" required autocomplete="username" autocapitalize="none" spellcheck="false" value="${escT(authMail)}"`);
+  // titre, contenu du formulaire, action à l'envoi (renvoie un message d'erreur ou rien), page du bouton « Retour »
+  function pageAuth(titre, corps, envoi, retour){
+    const box = el("authCard"); box.className = "card"; el("authModal").style.removeProperty("--fond");
+    box.innerHTML = `<div class="tetiere"><h2>${titre}</h2><button class="rond" id="auClose">${retour ? "Retour" : "Fermer"}</button></div><form class="feuille page">${corps}</form>`;
+    el("auClose").onclick = retour || closeAuth;
+    const f = box.querySelector("form"), ok = f.querySelector("[type=submit]");
+    f.noValidate = true;
+    f.onsubmit = async (ev) => {
+      ev.preventDefault(); if (ok.disabled) return;
+      if (el("auEmail")) authMail = el("auEmail").value.trim();
+      auErreur(""); ok.disabled = true;
+      const m = await envoi();
+      ok.disabled = false; if (m) auErreur(m);
+    };
+    f.onclick = (ev) => {
+      const v = ev.target.closest("[data-voir]"), p = ev.target.closest("[data-page]");
+      if (v){ const i = el(v.dataset.voir), on = i.type === "password"; i.type = on ? "text" : "password"; v.textContent = on ? "Cacher" : "Voir"; i.focus(); }
+      if (p){ if (el("auEmail")) authMail = el("auEmail").value.trim(); PAGES[p.dataset.page](); }
+    };
     el("authModal").hidden = false;
   }
-  function openAccount(){
-    const safe = escT(NET.username || "");
-    el("authCard").innerHTML = `
-      <div class="kicker">Compte</div>
-      <div class="account-name">${safe}</div>
-      <p>Connecté — change ton pseudo ou déconnecte-toi.</p>
-      <div class="stack">
-        <input id="auNewName" maxlength="24" placeholder="Nouveau pseudo" value="${safe}">
-        <div class="autherr" id="auErr2"></div>
-        <button class="btn primary" id="auRename">Enregistrer le pseudo</button>
-        <button class="btn ghost" id="auLogout">Se déconnecter</button>
-        <button class="btn ghost" id="auClose">Fermer</button>
-      </div>`;
-    el("auRename").onclick = doRename;
-    el("auLogout").onclick = doLogout;
-    el("auClose").onclick = closeAuth;
-    el("auNewName").onkeydown = (e) => { if (e.key === "Enter") doRename(); };
-    el("authModal").hidden = false;
+  const auErreur = (m) => { const e = el("auErr"); if (e) e.textContent = m; };
+  const mailOk = () => /^\S+@\S+\.\S+$/.test(authMail) ? "" : "Écris ton adresse e-mail.";
+  async function connecte(message){ closeAuth(); await refreshIdentity(); refreshCompanion(); toast("ok", message); }
+  const google = `<button type="button" class="btn ghost" id="googleBtn"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.600" d="M20.500 12H12.500M20.400 12a8.400 8.400 0 1 1-2.500-6"/></svg>Continuer avec Google</button><div class="ou">ou</div>`;
+  const PAGES = {
+    connexion(){
+      pageAuth("Connexion", `<p>Pour garder ton pseudo, tes scores et tes animaux.</p>${google}${champMail()}${champPasse("auPass", "Mot de passe")}
+        <button type="button" class="lien droite" data-page="oubli">Mot de passe oublié ?</button><div class="autherr" id="auErr" role="alert"></div>
+        <button type="submit" class="btn rose">Se connecter</button><button type="button" class="lien" data-page="creer">Créer un compte</button>`, async () => {
+        const pass = el("auPass").value, e = mailOk() || (pass ? "" : "Écris ton mot de passe."); if (e) return e;
+        return await authPost("/sign-in/email", { email: authMail, password: pass }) || connecte("connecté·e");
+      });
+      el("googleBtn").onclick = doGoogle;
+    },
+    creer(){
+      pageAuth("Créer un compte", `<p>Pour garder ton pseudo, tes scores et tes animaux.</p>${google}${champ("auName", "Pseudo", 'maxlength="24" autocomplete="nickname"')}${champMail()}${champPasse("auPass", "Mot de passe", true)}
+        <div class="autherr" id="auErr" role="alert"></div><button type="submit" class="btn rose">Créer le compte</button><button type="button" class="lien" data-page="connexion">J'ai déjà un compte</button>`, async () => {
+        const pass = el("auPass").value, name = el("auName").value.trim() || authMail.split("@")[0].slice(0, 24), e = mailOk() || (pass.length < 8 ? ERREURS.PASSWORD_TOO_SHORT : pseudoFaux(name)); if (e) return e;
+        return await authPost("/sign-up/email", { name, email: authMail, password: pass }) || connecte("compte créé");
+      });
+      el("googleBtn").onclick = doGoogle;
+    },
+    oubli(){
+      pageAuth("Mot de passe oublié", `<p>Écris l'e-mail de ton compte. On t'envoie un code à 6 chiffres.</p>${champMail()}<div class="autherr" id="auErr" role="alert"></div><button type="submit" class="btn rose">Recevoir le code</button>`, async () => {
+        const e = mailOk() || await authPost("/email-otp/request-password-reset", { email: authMail });
+        if (e && e !== ERREURS.ATTENDS) return e;
+        PAGES.code(); if (e) auErreur(e);
+      }, NET.authenticated ? PAGES.passe : PAGES.connexion);
+    },
+    code(){
+      pageAuth("Mot de passe", `<p>Si un compte existe pour <b>${escT(authMail)}</b>, le code vient de partir. Il est valable 10 minutes. Rien reçu ? Regarde dans les indésirables.</p>
+        <input hidden type="email" autocomplete="username" value="${escT(authMail)}">
+        <label class="champ"><span>Code reçu par mail</span><span class="code">${"<b></b>".repeat(6)}<input id="auCode" inputmode="numeric" autocomplete="one-time-code" required></span></label>${champPasse("auPass", "Nouveau mot de passe", true)}
+        <div class="autherr" id="auErr" role="alert"></div><button type="submit" class="btn rose">Changer et me connecter</button><button type="button" class="lien" id="auEncore">Renvoyer le code</button>`, async () => {
+        const otp = el("auCode").value, password = el("auPass").value;
+        if (otp.length < 6) return "Écris les 6 chiffres du code.";
+        if (password.length < 8) return ERREURS.PASSWORD_TOO_SHORT;
+        const e = await authPost("/email-otp/reset-password", { email: authMail, otp, password }); if (e) return e;
+        if (await authPost("/sign-in/email", { email: authMail, password })){ PAGES.connexion(); return "Ton mot de passe est changé, connecte-toi."; }
+        await connecte("mot de passe changé");
+      }, PAGES.oubli);
+      const c = el("auCode"), cases = [...c.parentElement.querySelectorAll("b")];
+      const montre = () => { c.value = c.value.replace(/\D/g, "").slice(0, 6); cases.forEach((b, i) => { b.textContent = c.value[i] || ""; b.classList.toggle("ici", i === Math.min(c.value.length, 5)); }); };
+      c.oninput = montre; montre(); c.focus({ preventScroll: true });
+      el("auEncore").onclick = async () => { auErreur(""); const e = await authPost("/email-otp/request-password-reset", { email: authMail }); auErreur(e || "Un nouveau code est parti. L'ancien ne marche plus."); };
+    },
+    passe(){
+      pageAuth("Mot de passe", `<input hidden type="email" autocomplete="username" value="${escT(authMail)}">${champPasse("auVieux", "Mot de passe actuel")}<button type="button" class="lien droite" data-page="oubli">Mot de passe oublié ?</button>${champPasse("auPass", "Nouveau mot de passe", true)}
+        <div class="autherr" id="auErr" role="alert"></div><button type="submit" class="btn rose">Changer le mot de passe</button>`, async () => {
+        const vieux = el("auVieux").value, neuf = el("auPass").value;
+        if (!vieux) return "Écris ton mot de passe actuel.";
+        if (neuf.length < 8) return ERREURS.PASSWORD_TOO_SHORT;
+        const e = await authPost("/change-password", { currentPassword: vieux, newPassword: neuf, revokeOtherSessions: true }); if (e) return e;
+        openAccount(); toast("ok", "mot de passe changé");
+      }, openAccount);
+    },
+  };
+  function openAuth(mode){ authMail = authMail || ""; PAGES[mode === "signup" ? "creer" : "connexion"](); }
+
+  // Mon compte : l'animal du joueur dans son paysage, puis pseudo, e-mail et mot de passe
+  async function openAccount(){
+    el("authModal").hidden = false; renderAccount();
+    try {
+      const [s, c] = await Promise.all([apiGet("/api/auth/get-session"), apiGet("/api/auth/list-accounts")]);
+      if (s && s.user){ authSession = { email: s.user.email, passe: (c || []).some((x) => x.providerId === "credential") }; authMail = s.user.email; }
+    } catch {}
+    if (el("compteScene")) renderAccount();
   }
+  function renderAccount(edite){
+    const nom = escT(NET.username || ""), h = heure(), la = NET.compagnon && !NET.perdu, S = authSession, box = el("authCard");
+    if (el("auNewName") && edite === undefined) return;         // il est en train d'écrire son pseudo
+    box.className = "card compte";
+    box.innerHTML = `<div class="scene" id="compteScene"><div class="fondcompte"></div>${la ? `<div class="bete">${Decor.portrait(NET.compagnon, h === "nuit")}</div>` : ""}<h2>Mon compte</h2><button id="auClose" aria-label="Fermer">${trait("M6 6l14 14M20 6L6 20")}</button></div>
+      <div class="comptebas"><div class="grandnom">${nom}</div>
+        ${edite ? `<form class="lig" id="auNom"><input id="auNewName" maxlength="24" aria-label="Nouveau pseudo" autocomplete="nickname" value="${nom}"><button type="submit">Enregistrer</button></form>` : `<div class="lig"><span><small>Pseudo</small>${nom}</span><button id="auRename">Changer</button></div>`}
+        <div class="autherr" id="auErr" role="alert"></div>
+        <div class="lig"><span><small>E-mail</small>${S ? escT(S.email) : "…"}</span></div>
+        <div class="lig"><span><small>Mot de passe</small>${!S ? "…" : S.passe ? "••••••••••" : "Connecté avec Google"}</span>${S && S.passe ? `<button id="auPasse">Changer</button>` : ""}</div>
+        <button class="btn" id="auLogout">Se déconnecter</button></div>`;
+    sceneCompte();
+    el("auClose").onclick = closeAuth; el("auLogout").onclick = doLogout;
+    if (el("auPasse")) el("auPasse").onclick = PAGES.passe;
+    if (edite){ el("auNom").onsubmit = (ev) => { ev.preventDefault(); doRename(); }; el("auNewName").focus({ preventScroll: true }); el("auNewName").select(); }
+    else el("auRename").onclick = () => renderAccount(true);
+  }
+  function sceneCompte(){
+    const z = el("compteScene"); if (!z || !z.clientWidth) return;
+    const w = z.clientWidth, H = z.clientHeight, u = Math.max(w > 520 ? H / 300 : w / 390, .6);
+    const s = Decor.scene({ animal: NET.compagnon, present: false, heure: heure(), meteo: meteo(), pause: true, visible: H / u, haut: 0, cadre: [195 - w / u / 2, 290 - H / u, w / u, H / u] });
+    z.firstElementChild.innerHTML = s.html; z.style.color = s.encre;
+    el("authModal").style.setProperty("--fond", s.fond);
+  }
+  window.addEventListener("resize", sceneCompte);
   const hasEmoji = (s) => /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{20E3}]/u.test(s);
+  const pseudoFaux = (v) => v.length < 2 || v.length > 24 ? "Entre 2 et 24 caractères." : hasEmoji(v) ? "Pas d'emojis dans le pseudo." : "";
   async function doRename(){
-    const v = el("auNewName").value.trim();
-    const err = el("auErr2"); if (err) err.textContent = "";
-    if (v.length < 2 || v.length > 24){ if (err) err.textContent = "Entre 2 et 24 caractères."; return; }
-    if (hasEmoji(v)){ if (err) err.textContent = "Pas d'emojis dans le pseudo."; return; }
-    if (v === NET.username){ closeAuth(); return; }
-    const r = await apiPost("/api/auth/update-user", { name: v });
-    if (r.status === 200){ await refreshIdentity(); openAccount(); toast("ok", "pseudo mis à jour"); }
-    else { if (err) err.textContent = (r.json && (r.json.message || r.json.error)) || "Échec, réessaie."; }
-  }
-  async function doEmail(signup){
-    const email = el("auEmail").value.trim(), pass = el("auPass").value;
-    const name = signup ? (el("auName").value.trim() || email.split("@")[0]) : undefined;
-    const err = el("auErr"); err.textContent = "";
-    if (!email || pass.length < 8){ err.textContent = "Email + mot de passe (8 caractères min.)."; return; }
-    if (signup && hasEmoji(name)){ err.textContent = "Pas d'emojis dans le pseudo."; return; }
-    const path = signup ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
-    const r = await apiPost(path, signup ? { name, email, password: pass } : { email, password: pass });
-    if (r.status === 200){ closeAuth(); await refreshIdentity(); toast("ok", signup ? "compte créé" : "connecté·e"); }
-    else { err.textContent = (r.json && (r.json.message || r.json.error)) || "Échec, réessaie."; }
+    const v = el("auNewName").value.trim(), e = pseudoFaux(v);
+    if (e) return auErreur(e);
+    if (v === NET.username) return renderAccount(false);
+    const m = await authPost("/update-user", { name: v });
+    if (m) return auErreur(m);
+    await refreshIdentity(); if (el("compteScene")) renderAccount(false); toast("ok", "pseudo mis à jour");
   }
   async function doGoogle(){
     const err = el("auErr"); if (err) err.textContent = "";
@@ -1662,7 +1768,8 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   }
   async function doLogout(){
     await apiPost("/api/auth/sign-out", {});
-    closeAuth(); await refreshIdentity(); toast("ok", "déconnecté·e");
+    authSession = null; authMail = "";
+    closeAuth(); await refreshIdentity(); refreshCompanion(); toast("ok", "déconnecté·e");
   }
 
   // ---------- Entrées pointeur ----------
@@ -2068,7 +2175,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     el("animalsClose").onclick = closeAnimals;
     try {
       const r = await apiGet(`/api/animals?id=${encodeURIComponent(NET.id || "")}`);
-      animalsData = { animals: r.animals || [], held: (r.held || []).slice().reverse(), hidden: new Set(r.hidden || []), holders: r.holders || {} };
+      animalsData = { animals: r.animals || [], held: (r.held || []).slice().reverse(), holders: r.holders || {}, jours: r.jours };
       setCompanion(r);
     } catch { animalsData = null; }
     if (!animalsData){ const v = el("animalsCard").querySelector(".vide"); if (v) v.textContent = "Impossible de charger tes animaux. Réessaie dans un instant."; return; }
@@ -2079,7 +2186,9 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   function closeAnimals(){ el("animalsModal").hidden = true; el("animalsModal").style.removeProperty("--fond"); }
   function renderAnimals(){
     if (el("animalsModal").hidden || !animalsData) return;
-    const { animals, held, hidden, holders } = animalsData;
+    const { animals, held, holders, jours } = animalsData;
+    const vu = (k) => { if (!jours) return ""; const n = jours[k]; return n === undefined ? "jamais vu" : n === 0 ? "vu aujourd'hui" : n === 1 ? "vu hier" : `pas vu depuis ${n} jours`; };
+    const pastille = (k) => { if (!jours || jours[k] === 0) return ""; const n = jours[k]; return `<small${n === undefined || n >= 30 ? ' class="vieux"' : ""}>${n === undefined ? "jamais" : n + " j"}</small>`; };
     const autres = animals.map((a) => a.key).filter((k) => !held.includes(k));
     const L = aniTab === "moi" ? held : autres;
     const amoi = held.includes(aniSel), a = Decor.animal(aniSel || (NET.perdu ? NET.compagnon : "")), nom = (k) => Decor.animal(k).nom || k;
@@ -2087,8 +2196,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     el("animalsModal").style.setProperty("--fond", a.fond);
     const tete = aniSel
       ? `<div class="vedette">${Decor.portrait(aniSel)}</div>
-         <div class="choix"><div><div class="nm">${escT(Maj(nom(aniSel)))}</div><div class="et">${amoi ? "T'accompagne" : holders[aniSel] ? "Chez " + escT(holders[aniSel]) : "Libre, à trouver"}</div></div>
-         ${amoi ? `<label><span>Au classement</span><button class="switch${hidden.has(aniSel) ? "" : " on"}" id="aniShow" role="switch" aria-checked="${!hidden.has(aniSel)}" aria-label="Montrer cet animal au classement"><span class="knob"></span></button></label>` : ""}</div>`
+         <div class="choix"><div><div class="nm">${escT(Maj(nom(aniSel)))}</div><div class="et">${amoi ? "T'accompagne" : holders[aniSel] ? "Chez " + escT(holders[aniSel]) : "Libre"}${jours ? ", " + vu(aniSel) : ""}</div></div></div>`
       : NET.perdu
         ? `<div class="vide"><b>On t'a pris ton animal ${a.emoji}</b>${held.length ? "Choisis celui qui t'accompagne maintenant, ou retrouve son nom dans une grille pour le reprendre." : "Retrouve son nom dans une grille pour le reprendre, ou trouves-en un autre."}</div>`
         : `<div class="vide"><b>Aucun pour l'instant</b>Trouve le nom d'un animal dans une grille et il est à toi, jusqu'à ce qu'un autre joueur te le prenne.</div>`;
@@ -2098,7 +2206,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
       ${tete}
       <div class="feuille" style="margin-top:${aniSel ? 10 : 18}px">
         <div class="rtabs">${tab("moi", "À moi, " + held.length)}${tab("autres", "À prendre, " + autres.length)}</div>
-        <div class="cases" data-t="${aniTab}">${L.map((k) => `<button class="case${k === aniSel ? " on" : ""}${aniTab === "moi" && hidden.has(k) ? " cache" : ""}" data-k="${k}" aria-pressed="${k === aniSel}"><i>${Decor.animal(k).emoji}</i>${escT(nom(k))}</button>`).join("")}</div>
+        <div class="cases" data-t="${aniTab}">${L.map((k) => `<button class="case${k === aniSel ? " on" : ""}" data-k="${k}" aria-pressed="${k === aniSel}" aria-label="${escT(nom(k))}${jours ? ", " + vu(k) : ""}">${pastille(k)}<i>${Decor.animal(k).emoji}</i>${escT(nom(k))}</button>`).join("")}</div>
       </div>`;
     const cases = el("animalsCard").querySelector(".cases"); cases.scrollTop = y;
     el("animalsClose").onclick = closeAnimals;
@@ -2110,11 +2218,6 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
       aniSel = c.dataset.k; renderAnimals();
       if (held.includes(aniSel) && (aniSel !== NET.compagnon || NET.perdu)) chooseCompanion(aniSel);
     };
-    const sw = el("aniShow");
-    if (sw) sw.onclick = () => {
-      if (hidden.has(aniSel)) hidden.delete(aniSel); else hidden.add(aniSel);
-      saveAnimalPrefs(); renderAnimals();
-    };
   }
   async function chooseCompanion(k){
     try {
@@ -2122,10 +2225,6 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
       setCompanion(r.json);
       if (r.status !== 200){ toast("no", "Il vient d'être pris"); openAnimals(); }     // pris entre-temps
     } catch { toast("no", "Pas de réseau, réessaie"); }
-  }
-  function saveAnimalPrefs(){
-    if (!animalsData || !NET.id) return;
-    apiPost("/api/animals/hide", { id: NET.id, hidden: [...animalsData.hidden] }).catch(() => {});
   }
   el("animalsBtn").onclick = openAnimals;
 

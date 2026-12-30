@@ -99,6 +99,16 @@ Dans **Google Cloud Console** → *APIs & Services → Credentials* :
 
 D'autres fournisseurs (GitHub, Discord…) s'ajoutent de la même façon : enregistrer l'appli chez eux + 2 lignes dans `auth.js`.
 
+### Activer « Mot de passe oublié » (mails par Brevo)
+Le joueur reçoit par mail un code à 6 chiffres, valable 10 minutes, 3 essais. Au plus un code par minute et cinq par heure pour une même adresse.
+1. Crée un compte gratuit sur https://www.brevo.com.
+2. *Settings → Senders, Domains, IPs → Domains* : ajoute `chasse-aux-mots.fr`, puis recopie chez ton hébergeur de nom de domaine les lignes que Brevo affiche. Attends que Brevo les valide.
+3. Au même endroit, onglet *Senders* : ajoute l'expéditeur `bonjour@chasse-aux-mots.fr` (la valeur de `MAIL_FROM`).
+4. *Settings → SMTP & API → API keys* : crée une clé d'API (pas une clé SMTP) et mets-la dans `.env` : `BREVO_API_KEY=...`
+5. Relance pm2. En cas de souci, `pm2 logs` affiche la réponse de Brevo.
+
+En local, sans clé, le code s'affiche dans la console.
+
 ### Avec pm2
 pm2 ne lit pas `.env` tout seul. Le plus simple :
 ```bash
