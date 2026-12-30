@@ -5,7 +5,7 @@
 //  - Fichiers statiques (icônes, manifeste, dessins) : cache-first, complété par le réseau.
 //  - Tout le reste (Montage, etc.) : le service worker n'y touche pas.
 //  - /api/* : jamais mis en cache (état, scores, auth passent toujours par le réseau).
-const CACHE = "cam-v4";   // à augmenter dès que animaux.js, decor.js ou une icône change
+const CACHE = "cam-v5";   // à augmenter dès que animaux.js, decor.js ou une icône change
 const SHELL = [
   "/", "/manifest.webmanifest", "/animaux.js", "/decor.js",
   "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"

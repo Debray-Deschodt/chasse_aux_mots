@@ -20,8 +20,9 @@ window.Decor = (() => {
 @keyframes al{0%,100%{transform:skewX(-3.5deg)}50%{transform:skewX(4deg)}}
 @keyframes bz{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
 @keyframes pa{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.72)}}
-@keyframes pl{from{transform:translate(0,-40px)}to{transform:translate(-26px,250px)}}
-@keyframes ne{from{transform:translate(0,-20px)}50%{transform:translate(12px,120px)}to{transform:translate(-4px,270px)}}
+@keyframes tombe{from{transform:translateY(-50%)}to{transform:none}}
+.averse{position:absolute; inset:0; overflow:hidden; pointer-events:none}
+.averse svg{position:absolute; left:0; top:0; width:100%; height:auto; will-change:transform; animation:tombe 1s linear infinite; animation-play-state:running !important}
 @keyframes br{0%,100%{transform:translateX(-22px)}50%{transform:translateX(22px)}}
 @keyframes bu{0%{transform:translateY(0);opacity:0}15%{opacity:.8}85%{opacity:.7}to{transform:translateY(-128px);opacity:0}}
 @keyframes ry{0%,100%{opacity:.09;transform:skewX(-2deg)}50%{opacity:.2;transform:skewX(3deg)}}
@@ -66,12 +67,20 @@ window.Decor = (() => {
     }
     return d;
   }
-  const pluie = (n, coul, lo) => `<g stroke="${coul}" stroke-width="1.6" stroke-linecap="round" opacity=".6">` + suite(n, (i) => {
-    const x = Math.round(al(i, 4) * 420);
-    return `<line x1="${x}" y1="0" x2="${x - 2}" y2="${lo}" style="animation:pl ${(0.8 + al(i, 5) * 0.5).toFixed(2)}s linear ${(-al(i, 6)).toFixed(2)}s infinite"/>`;
-  }) + "</g>";
-  const neige = (n, dur) => `<g fill="#fff" opacity=".9">` + suite(n, (i) =>
-    `<circle cx="${Math.round(al(i, 4) * 390)}" cy="0" r="${f1(1.2 + al(i, 8) * 1.8)}" style="animation:ne ${f1(dur + al(i, 5) * 6)}s linear ${f1(-al(i, 6) * dur * 1.6)}s infinite"/>`) + "</g>";
+  // Pluie et neige : deux calques entiers qui glissent d'un bloc. C'est la carte graphique qui les déplace,
+  // donc elles ne ralentissent pas le jeu (animer chaque goutte séparément le ralentissait).
+  // Le motif se répète tous les 340 : le calque fait deux fois cette hauteur et descend de la moitié.
+  function averse(genre, nuit, sol){
+    const pl = genre === "pluie", coul = pl ? (nuit ? "#c5d0e6" : "#6b7f88") : "#fff";
+    const calque = (n, k, dur) => {
+      const m = suite(n, (i) => {
+        const x = Math.round(al(i, 4 + k) * 390), y = Math.round(al(i, 5 + k) * 340), r = f1(1.2 + al(i, 8 + k) * 1.8);
+        return [y, y + 340].map((v) => pl ? `<path d="M${x} ${v}l-2 17"/>` : `<circle cx="${x}" cy="${v}" r="${r}"/>`).join("");
+      });
+      return `<svg aria-hidden="true" viewBox="0 0 390 680" style="animation-duration:${dur}s"><g ${pl ? `stroke="${coul}" stroke-width="1.6" stroke-linecap="round" opacity=".6"` : `fill="${coul}" opacity=".9"`}>${m}</g></svg>`;
+    };
+    return `<div class="averse" style="bottom:calc(var(--l) / 390 * ${sol})">${pl ? calque(26, 0, .85) + calque(22, 20, 1.15) : calque(18, 0, 9) + calque(18, 20, 13)}</div>`;
+  }
   const degrade = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("")}</linearGradient>`;
   const etoiles = (n, x0, w, h) => `<g fill="#f3eeda">` + suite(n, (i) => `<circle cx="${Math.round(x0 + al(i, 1) * w)}" cy="${Math.round(8 + al(i, 2) * h)}" r="${f1(0.7 + al(i, 3))}"/>`) + "</g>";
 
@@ -116,9 +125,7 @@ window.Decor = (() => {
       s += `<ellipse cx="${f1(356 - t / 2)}" cy="251" rx="${f1(t * 0.316)}" ry="6" opacity=".16"/>`
         + `<g data-saut><svg x="${f1(356 - t)}" y="${f1(247 - t * 0.945)}" width="${f1(t)}" height="${f1(t)}" viewBox="0 0 200 200" overflow="visible">${dessin(o.animal, nuit)}</svg></g>`;
     }
-    if (meteo === "pluie") s += `<g${pause ? ' transform="translate(0 -44)"' : ""}>${pluie(60, nuit ? "#c5d0e6" : "#6b7f88", 20)}</g>`;
-    if (blanc) s += `<g${pause ? ' transform="translate(0 -44)"' : ""}>${neige(36, 6)}</g>`;
-    return { html: toile(o, s), encre: H.encre, ciel: c0, fond: a.fond, ruban: a.ruban };
+    return { html: toile(o, s) + (meteo === "pluie" || blanc ? averse(meteo, nuit, 0) : ""), encre: H.encre, ciel: c0, fond: a.fond, ruban: a.ruban };
   }
 
   const VAGUE = "M-40 108C-20 102 0 102 20 108S60 114 80 108S120 102 140 108S180 114 200 108S240 102 260 108S300 114 320 108S360 102 380 108S420 114 440 108";
@@ -136,21 +143,19 @@ window.Decor = (() => {
     const c0 = mix(H.eau[0], gris, couvert), c1 = mix(H.eau[1], gris, couvert * 0.7);
     const dy = pause ? -80 : 0, surf = 108 + dy;                                  // à la pause, la surface est plus haute
     const id = "g" + ++num, blanc = meteo === "neige", opA = couvert ? 0.35 : 1, [ax, ay, ar] = H.p;
-    // le ciel : pluie et neige y sont enfermées, elles ne tombent pas sous l'eau
+    // le ciel (la pluie et la neige s'arrêtent à la surface : voir averse)
     let ciel = "";
     if (nuit && !couvert) ciel += etoiles(20, 190, 196, 84);
     ciel += nuit ? `<path d="M250 24A19 19 0 1 0 266 56A16 16 0 0 1 250 24Z"${pause ? ' transform="translate(-14 24) scale(.94)"' : ""} fill="#f3eeda" opacity="${opA}"/>`
                  : `<circle cx="${ax}" cy="${ay}" r="${ar}" fill="${H.astre}" opacity="${opA}"/>`;
     ciel += `<path d="M300 112C314 92 330 84 344 88C356 78 372 80 390 92V112Z" fill="${mix(s1, a.fond, 0.4)}"/>`;
     if (meteo === "pluie" || blanc) ciel += `<g fill="${nuit ? "#4a5670" : "#eef1f1"}" opacity=".8" style="animation:br 26s ease-in-out infinite"><path d="M176 46C190 26 220 28 230 40C246 26 278 32 282 50H176Z"/><path d="M290 30C304 12 336 16 346 28C360 18 392 24 396 38H290Z"/></g>`;
-    if (meteo === "pluie") ciel += pluie(46, nuit ? "#c5d0e6" : "#6b7f88", 17);
-    if (blanc) ciel += neige(34, 11);
     if (meteo === "brume") ciel += `<g fill="#fff" style="animation:br 18s ease-in-out infinite"><rect x="-40" y="62" width="280" height="20" rx="10" opacity=".45"/><rect x="150" y="80" width="300" height="22" rx="11" opacity=".55"/><rect x="180" y="44" width="220" height="16" rx="8" opacity=".35"/></g>`;
     let s = `<defs>${degrade(id + "c", [[0, s0], [1, s1]])}${degrade(id + "e", [[0, c0], [0.62, c1], [1, mix(c1, a.fond, 0.45)]])}<clipPath id="${id}k"><rect x="0" y="-60" width="390" height="${surf + 62}"/></clipPath></defs>`
       + `<rect x="-10" y="-60" width="410" height="${surf + 64}" fill="url(#${id}c)"/><g clip-path="url(#${id}k)"><g transform="translate(0 ${dy})">${ciel}</g></g>`
       + `<rect x="-10" y="${surf + 2}" width="410" height="${290 - surf}" fill="url(#${id}e)"/>`
       + `<g transform="translate(0 ${dy})"><g style="animation:br 14s ease-in-out infinite"><path d="${VAGUE}V118H-40Z" fill="${c0}"/><path d="${VAGUE}" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/></g>`;
-    if (meteo === "pluie") s += suite(14, (i) => `<ellipse cx="${Math.round(al(i, 9) * 390)}" cy="109" rx="11" ry="2.6" fill="none" stroke="#fff" stroke-width="1.3" style="transform-box:fill-box;transform-origin:50% 50%;animation:on ${(0.9 + al(i, 5) * 0.7).toFixed(2)}s ease-out ${(-al(i, 6) * 1.5).toFixed(2)}s infinite"/>`);
+    if (meteo === "pluie") s += suite(8, (i) => `<ellipse cx="${Math.round(al(i, 9) * 390)}" cy="109" rx="11" ry="2.6" fill="none" stroke="#fff" stroke-width="1.3" style="transform-box:fill-box;transform-origin:50% 50%;animation:on ${(0.9 + al(i, 5) * 0.7).toFixed(2)}s ease-out ${(-al(i, 6) * 1.5).toFixed(2)}s infinite"/>`);
     s += "</g>";
     if (!couvert){
       const h = surf + 8;
@@ -171,8 +176,8 @@ window.Decor = (() => {
       s += `<g data-saut><svg x="${f1(247 - t / 2)}" y="${f1(264 - t)}" width="${f1(t)}" height="${f1(t)}" viewBox="0 0 200 200" overflow="visible"><g style="animation:fl 6.5s ease-in-out infinite">${dessin(o.animal, nuit)}</g></svg></g>`;
     }
     s += `<g fill="none" stroke="#fff" stroke-width="1.2">` + suite(11, (i) => `<circle cx="${Math.round(130 + al(i, 1) * 235)}" cy="${Math.round(236 + al(i, 2) * 26)}" r="${f1(1.6 + al(i, 3) * 3)}" style="animation:bu ${f1(6 + al(i, 5) * 6)}s linear ${f1(-al(i, 6) * 11)}s infinite"/>`) + "</g>";
-    return { html: toile(o, s), encre: H.encre, ciel: s0, fond: a.fond, ruban: a.ruban };
+    return { html: toile(o, s) + (meteo === "pluie" || blanc ? averse(meteo, nuit, 290 - surf) : ""), encre: H.encre, ciel: s0, fond: a.fond, ruban: a.ruban };
   }
 
-  return { scene, portrait, animal };
+  return { scene, portrait, animal, mix };
 })();

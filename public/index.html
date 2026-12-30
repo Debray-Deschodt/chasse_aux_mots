@@ -296,7 +296,8 @@ html,body{background:var(--fond); transition:background-color .5s}
 body{display:block; padding:0; min-height:100dvh; color:var(--papier); font-weight:400}
 button{font-family:var(--ui)}
 button:focus-visible, input:focus-visible, .word:focus-visible{outline:2px solid var(--ruban); outline-offset:2px}
-.app{--l:min(100vw, 460px); --cote:min(calc(var(--l) - 40px), max(200px, calc(100svh - 360px), min(100svh - 300px, 250px)));
+:root{--l:min(100vw, 460px)}
+.app{--cote:min(calc(var(--l) - 40px), max(200px, calc(100svh - 360px), min(100svh - 300px, 250px)));
   position:relative; width:100%; max-width:460px; min-height:100dvh; margin:0 auto; padding:0 20px max(18px, env(safe-area-inset-bottom)); gap:0}
 .scene{position:relative; flex:0 0 auto; margin:0 -20px; overflow:hidden;
   height:clamp(140px, calc(100svh - var(--cote) - 166px), calc(var(--l) * .7436))}
@@ -317,7 +318,10 @@ button:focus-visible, input:focus-visible, .word:focus-visible{outline:2px solid
 .moi > *{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .moi small{font-size:14px; text-decoration:underline; text-underline-offset:3px}
 body.authed .moi small, body:not(.online) .moi{display:none}
-.forming{height:52px; gap:12px}
+.forming{height:52px; gap:12px; contain:strict; width:100%}
+.boardwrap{isolation:isolate; contain:layout style}
+.decor{contain:strict; will-change:transform}
+.decor.fige > svg *{animation-play-state:paused !important}
 .forming .w, .forming .w.flash{font-size:32px; line-height:1; letter-spacing:0; color:var(--papier); white-space:nowrap}
 .forming .w.flash{font-size:clamp(20px, 6.2vw, 26px)}
 .forming .w.ok, .forming .w.burn, .forming .w.no{color:var(--papier)}
@@ -377,6 +381,29 @@ body.authed .moi small, body:not(.online) .moi{display:none}
 #installBar{background:var(--papier); color:var(--nuit); border-radius:22px; box-shadow:0 4px 18px rgba(0,0,0,.25); font-size:15px; font-weight:400}
 #installBtn{background:var(--fond); color:var(--papier); border-radius:18px !important; min-height:36px}
 #installClose{color:var(--nuit); opacity:1; min-width:36px; min-height:36px}
+
+/* ---------- Cases touchées ----------
+   Pendant le tracé : teinte de l'animal (--case, calculée dans renderDecor) et trait de liaison.
+   Doigt relâché : vert = trouvé, rouge = refusé, gris = déjà trouvé. */
+:root{--bon:#2b9159; --bon2:#5cc08a; --non:#bf4336; --non2:#e07a6d; --deja:#857d72; --deja2:#b0a89c}
+.tile.sel{color:#fff}
+.tile.sel::before{background:var(--case); box-shadow:0 0 0 2px var(--ruban)}
+.tile.bon, .tile.non, .tile.deja{color:#fff}
+.tile.bon::before{background:var(--bon)}
+.tile.non::before{background:var(--non)}
+.tile.deja::before{background:var(--deja)}
+/* on anime la case et la lettre séparément : animer le tout ferait passer le trait devant la lettre */
+.tile.bon::before, .tile.bon span{animation:bon .32s ease-out}
+.tile.non::before, .tile.non span{animation:non .28s}
+@keyframes bon{40%{transform:scale(1.09)}}
+@keyframes non{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.svgpath polyline{stroke-width:calc(var(--cote, 80px) * .24)}
+#trace{stroke:var(--ruban); opacity:.42}
+#traceMot{opacity:.6}
+#traceMot.bon{stroke:var(--bon2)} #traceMot.non{stroke:var(--non2)} #traceMot.deja{stroke:var(--deja2)}
+.forming .w.ok, .forming .w.burn{color:#a5e6bf}
+.forming .w.ok ~ .pts, .forming .w.burn ~ .pts{color:#a5e6bf; font-size:30px; font-weight:500; animation:bon .32s ease-out}
+.forming .w.no{color:#f2b3a9}
 
 /* Fenêtres plein écran : Mes animaux, Paramètres */
 .overlay.plein{padding:0; background:var(--fond); align-items:stretch; transition:background-color .4s}
@@ -501,7 +528,7 @@ button.case{cursor:pointer}
 
   <div class="boardwrap">
     <div class="grid" id="grid"></div>
-    <svg class="svgpath" id="svgpath"><polyline id="trace" points=""></polyline></svg>
+    <svg class="svgpath" id="svgpath"><polyline id="traceMot" points=""></polyline><polyline id="trace" points=""></polyline></svg>
   </div>
 
   <div class="stats"><div id="score">0</div><div class="found" id="found"></div></div>
@@ -706,15 +733,32 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   function buildGrid(){
     state.grid = gridFromSeed(state.seed);
     gridEl.style.gridTemplateColumns = `repeat(${COLS},1fr)`;
-    gridEl.innerHTML = "";
+    gridEl.innerHTML = ""; tiles = []; geo = null; clearResult();
     for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++){
       const t = document.createElement("div");
       t.className = "tile"; t.innerHTML = `<span>${state.grid[r][c]}</span>`;   // le ruban passe sous la lettre
       t.dataset.r = r; t.dataset.c = c;
-      gridEl.appendChild(t);
+      gridEl.appendChild(t); tiles.push(t);
     }
   }
-  const tileAt = (r,c) => gridEl.querySelector(`.tile[data-r="${r}"][data-c="${c}"]`);
+  let tiles = [], geo = null;
+  const tileAt = (r,c) => tiles[r*COLS + c];
+  // Position des cases, mesurée une seule fois quand le doigt se pose :
+  // la remesurer à chaque mouvement obligeait le téléphone à recalculer la page, d'où un retard.
+  function measure(){
+    const g = gridEl.getBoundingClientRect(), R = tiles.map((t) => t.getBoundingClientRect());
+    geo = { x: g.left, y: g.top, cote: R[0].width, rayon: R[0].width * 0.40, c: R.map((b) => ({ x: b.left - g.left + b.width/2, y: b.top - g.top + b.height/2 })) };
+    svgpath.style.setProperty("--cote", geo.cote + "px");
+  }
+  const svgpath = el("svgpath"), trace = el("trace"), traceMot = el("traceMot");
+  const formWord = el("formWord"), formEmo = el("formEmo"), formPts = el("formPts"), hint = el("hint");
+  const pointsOf = (path) => {
+    if (!path.length) return "";
+    if (!geo) measure();
+    const L = path.map((p) => geo.c[p.r*COLS + p.c]);
+    if (L.length === 1) L.push({ x: L[0].x + .01, y: L[0].y });      // une seule lettre : un point doit déjà se voir
+    return L.map((p) => `${p.x},${p.y}`).join(" ");
+  };
 
   // ---------- Sélection / tracé ----------
   function adjacent(a,b){ return Math.abs(a.r-b.r)<=1 && Math.abs(a.c-b.c)<=1 && !(a.r===b.r && a.c===b.c); }
@@ -740,18 +784,14 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   function currentWord(){ return state.path.map(p => state.grid[p.r][p.c].toLowerCase()).join(""); }
 
   function drawPath(){
-    const pts = state.path.map(p => {
-      const t = tileAt(p.r,p.c), b = t.getBoundingClientRect(), wrap = gridEl.getBoundingClientRect();
-      return `${b.left - wrap.left + b.width/2},${b.top - wrap.top + b.height/2}`;
-    }).join(" ");
-    const trace = el("trace"), un = state.path.length === 1;           // une seule lettre : un point doit déjà se voir
-    trace.setAttribute("points", un ? pts + " " + pts.replace(/^[\d.]+/, (x) => +x + .01) : pts);
-    if (state.path.length) trace.style.strokeWidth = gridEl.firstElementChild.offsetWidth * .6 + "px";
+    trace.setAttribute("points", pointsOf(state.path));
     const w = currentWord();
-    el("formWord").textContent = w ? w[0].toUpperCase() + w.slice(1) : ""; el("formEmo").textContent = "";
-    el("hint").style.display = w ? "none" : "";
+    clearTimeout(flashT);
+    if (formWord.className !== "w"){ formWord.className = "w"; formPts.className = "pts"; formEmo.textContent = ""; }
+    formWord.textContent = w ? w[0].toUpperCase() + w.slice(1) : "";
+    hint.style.display = w ? "none" : "";
     const pts2 = scoreFor(w.length);
-    const pe = el("formPts");
+    const pe = formPts;
     pe.textContent = pts2 ? "+" + pts2 : "";
     pe.classList.toggle("on", w.length >= 3 && pts2 > 0);
   }
@@ -765,7 +805,24 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     if (pts){ pe.textContent = pts; pe.className = "pts on " + kind; }
     else { pe.textContent = ""; pe.className = "pts"; }
     clearTimeout(flashT);
-    flashT = setTimeout(() => { fw.className = "w"; pe.className = "pts"; drawPath(); }, 1200);
+    flashT = setTimeout(drawPath, 1200);
+  }
+
+  // Le mot relâché reste visible un instant sur la grille : bon, déjà trouvé ou refusé.
+  // Reposer le doigt l'efface tout de suite.
+  let resT, resTiles = [];
+  function clearResult(){
+    clearTimeout(resT);
+    for (const t of resTiles) t.classList.remove("bon", "deja", "non");
+    resTiles = [];
+    if (traceMot.getAttribute("points")) traceMot.setAttribute("points", "");
+  }
+  function showResult(path, kind){
+    clearResult();
+    traceMot.setAttribute("points", pointsOf(path)); traceMot.setAttribute("class", kind);
+    resTiles = path.map((p) => tileAt(p.r, p.c));
+    for (const t of resTiles) t.classList.add(kind);
+    resT = setTimeout(clearResult, kind === "bon" ? 650 : 450);
   }
 
   // ---------- Sons (Web Audio, zéro fichier) ----------
@@ -858,14 +915,15 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     } catch { return false; }
   }
 
+  const MOT_LONG = 7;                                            // à partir de 7 lettres, le mot file vers l'animal, qui saute
   function submit(){
     const w = currentWord();
     const pathCopy = state.path.slice();
     clearPath();
     if (!w) return;
     if (w.length < 3) return; // trop court : on annule sans bruit
-    if (state.found.has(w)) return flash("no", pick(["déjà fait", "tu l'as déjà", "recommence pas"]), "");
-    if (!state.dict.has(w)) return flash("no", pick(["ça existe pas", "nope", "inventé ?"]), "");
+    if (state.found.has(w)) return showResult(pathCopy, "deja"), flash("no", pick(["déjà fait", "tu l'as déjà", "recommence pas"]), "");
+    if (!state.dict.has(w)) return showResult(pathCopy, "non"), flash("no", pick(["ça existe pas", "nope", "inventé ?"]), "");
     const pts = scoreFor(w.length);
     state.found.set(w, pts); state.score += pts;
     if (pts > state.best.pts) state.best = { word: w, pts };
@@ -874,10 +932,10 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     render();
     const nom = w[0].toUpperCase() + w.slice(1), ani = Decor.animal(w);         // un nom d'animal s'affiche avec son smiley
     if (ani.emoji) flash("ok", nom, "+" + pts, ani.emoji); else flash(pr.kind, pr.msg, "+" + pts);
-    hop(nom);
+    showResult(pathCopy, "bon");
+    if (w.length >= MOT_LONG) hop(nom);
     saveRound();
     if (NET.online) submitScore();
-    for (const p of pathCopy){ const t = tileAt(p.r,p.c); if (t){ t.classList.add("pop"); setTimeout(() => t.classList.remove("pop"), 300); } }
   }
 
   function render(){
@@ -1401,32 +1459,42 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   // Les bords/coins deviennent des zones mortes : en glissant en diagonale,
   // on n'attrape plus la tuile voisine orthogonale par erreur.
   function tileNear(x, y){
-    let best = null, bestD = Infinity;
-    for (const t of gridEl.children){
-      const b = t.getBoundingClientRect();
-      const cx = b.left + b.width/2, cy = b.top + b.height/2;
-      const d = Math.hypot(x - cx, y - cy);
-      const r = Math.min(b.width, b.height) * 0.40; // rayon de la zone active
-      if (d < r && d < bestD){ best = t; bestD = d; }
+    const X = x - geo.x, Y = y - geo.y; let best = -1, bestD = geo.rayon;
+    for (let i = 0; i < geo.c.length; i++){
+      const d = Math.hypot(X - geo.c[i].x, Y - geo.c[i].y);
+      if (d < bestD){ best = i; bestD = d; }
     }
     return best;
   }
+  // Pendant un tracé, le paysage se fige : tout le téléphone est disponible pour le doigt.
+  // La pluie et la neige continuent, elles ne coûtent rien (voir decor.js).
+  const decorEl = el("decor"); let figeT;
+  function freeze(){ clearTimeout(figeT); requestAnimationFrame(() => { if (state.pointerDown) decorEl.classList.add("fige"); }); }
+  function unfreeze(){ clearTimeout(figeT); figeT = setTimeout(() => decorEl.classList.remove("fige"), 700); }
+  let lastTile = -1;
   gridEl.addEventListener("pointerdown", (ev) => {
     const t = ev.target.closest(".tile"); if (!t || !state.running) return;
     ev.preventDefault(); state.pointerDown = true;
-    audio(); // débloque l'audio au 1er geste (politique autoplay)
-    clearPath();
+    clearResult(); measure();
+    for (const p of state.path) tileAt(p.r, p.c).classList.remove("sel");
+    state.path = []; lastTile = tiles.indexOf(t);
     addTile(+t.dataset.r, +t.dataset.c);
     gridEl.setPointerCapture?.(ev.pointerId);
+    freeze();
+    audio(); // débloque l'audio au 1er geste (politique autoplay)
   });
   gridEl.addEventListener("pointermove", (ev) => {
     if (!state.pointerDown || !state.running) return;
-    const t = tileNear(ev.clientX, ev.clientY); if (!t) return;
-    addTile(+t.dataset.r, +t.dataset.c);
+    const L = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];   // geste rapide : tous les points, pas seulement le dernier
+    for (const e of (L.length ? L : [ev])){
+      const i = tileNear(e.clientX, e.clientY);
+      if (i < 0 || i === lastTile) continue;
+      lastTile = i; addTile((i / COLS) | 0, i % COLS);
+    }
   });
   window.addEventListener("pointerup", () => {
     if (!state.pointerDown) return;
-    state.pointerDown = false;
+    state.pointerDown = false; unfreeze();
     submit(); // relacher valide le mot tracé (silencieux si < 3 lettres)
   });
   el("lobbyBtn").onclick = goToLobby;
@@ -1636,7 +1704,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
       const s = Decor.scene({ ...base, visible });
       jeu.innerHTML = s.html;
       const r = document.documentElement.style;
-      r.setProperty("--fond", s.fond); r.setProperty("--ruban", s.ruban); r.setProperty("--encre", s.encre);
+      r.setProperty("--fond", s.fond); r.setProperty("--ruban", s.ruban); r.setProperty("--case", Decor.mix(s.fond, s.ruban, .34)); r.setProperty("--encre", s.encre);
       const t = document.querySelector('meta[name="theme-color"]'); if (t) t.setAttribute("content", s.ciel);
       const b = el("bulle"); b.hidden = !NET.online || base.present;
       b.textContent = perdu ? `On t'a pris ton animal ${Decor.animal(NET.compagnon).emoji}` : "Trouve un animal dans la grille, il viendra vivre ici";
