@@ -75,6 +75,8 @@ body.authed .user{display:none}
 body.online #lobbyBtn{display:none}
 body:not(.online) #accountBtn{display:none}
 #authModal{z-index:60}
+#defModal{z-index:70}
+.word{-webkit-user-select:none; user-select:none}
 #settingsModal{z-index:60}
 #animalsModal{z-index:60}
 #treeModal{z-index:60}
@@ -165,11 +167,6 @@ body.noscroll{overflow:hidden}
 .prow.empty .pv{color:var(--muted); font-size:15px}
 .pemos{margin-top:12px; font-size:22px; letter-spacing:2px}
 .anhint{font-size:14px; color:var(--muted); margin:2px 0 8px}
-#defModal{z-index:70}
-#defText{font-size:15px; line-height:1.45; color:var(--ink); margin:8px 0 18px}
-#defText p{margin:0 0 8px}
-#defText p:last-child{margin-bottom:0}
-.word{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 .setrow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 2px; border-bottom:1px solid var(--line); font-size:15px; color:var(--ink)}
 .setnote{color:var(--muted); font-size:13px; text-align:right}
 .switch{width:48px; height:28px; border-radius:999px; border:none; background:var(--line); position:relative; cursor:pointer; padding:0; flex:0 0 auto; transition:background .15s}
@@ -225,7 +222,6 @@ body:not(.online) #recordsBtn{display:none}
    donc elle se centre exactement sur le texte. Ciblé pour ne pas élargir les autres boutons. */
 .btn.withico{display:inline-flex; align-items:center; justify-content:center; gap:7px; text-indent:0}
 /* Boutons Fermer : pleine largeur partout (les cartes en flex l'obtenaient déjà) */
-#defClose{width:100%}
 .bico{width:1em; height:1em; flex:0 0 auto; display:block}
 .btn:active{transform:translateY(1px)}
 .btn.ghost{background:#fff; color:var(--ink); border:1.5px solid var(--line)}
@@ -426,51 +422,14 @@ button.case{cursor:pointer}
 .pause{position:fixed; inset:0; z-index:50; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--fond); color:var(--papier); transition:background-color .5s}
 .pause[hidden]{display:none}
 .pausecol{position:relative; max-width:460px; margin:0 auto; padding:0 20px max(24px, env(safe-area-inset-bottom))}
-.pause .scene{height:calc(334px + env(safe-area-inset-top)); color:var(--podium)}
-.pausetop{position:absolute; left:20px; right:20px; top:calc(18px + env(safe-area-inset-top)); display:flex; justify-content:space-between; align-items:baseline; gap:12px; color:var(--encre)}
-.pausetop h2{margin:0; font-family:var(--display); font-weight:400; font-size:clamp(22px, 6.6vw, 26px); line-height:1.2; white-space:nowrap}
-.pausetop span{font-size:16px; white-space:nowrap}
-.podium{position:absolute; left:20px; right:20px; bottom:4px; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; align-items:end; text-align:center}
-.podium button{display:block; width:100%; padding:0; border:none; background:none; color:inherit; cursor:pointer}
-.podium .monani{width:92px; height:92px; margin:0 auto 2px}
-.podium .monani svg, .ligne .monani svg{display:block; width:100%; height:100%; overflow:visible}
-.pile{font-size:22px; line-height:28px}
-.pile span{display:inline-block}
-.plus{padding:0 8px; border-radius:11px; background:var(--papier); color:var(--nuit); font-size:15px; line-height:22px; font-weight:500; vertical-align:3px}
-.podium .marche{box-sizing:border-box; margin-top:6px; padding:9px 4px 0; border-radius:7px 7px 0 0; background:var(--papier); color:var(--nuit)}
-.marche b{display:block; font-weight:500; font-size:16px; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.marche i{display:block; font-style:normal; font-family:var(--display); line-height:1.15}
-.m1 .marche{height:126px; background:var(--ruban)} .m1 .marche i{font-size:38px}
-.m2 .marche{height:96px} .m2 .marche i{font-size:30px}
-.m3 .marche{height:82px; background:#cdc1b0} .m3 .marche i{font-size:25px}
-.m1 .badges, .m2 .badges, .m3 .badges{display:block; height:0; font-size:16px; line-height:1; position:relative; top:4px}
-.sel .marche{box-shadow:inset 0 -5px 0 var(--nuit)}
-.personne{position:absolute; left:20px; right:20px; bottom:70px; text-align:center; font-size:18px}
-.lignes{padding:8px 0}
-.ligne{display:flex; align-items:center; gap:10px; min-height:44px; font-size:17px}
-.ligne button{border:none; background:none; color:inherit; padding:0; min-height:44px; font-size:inherit; text-align:left; cursor:pointer}
-.ligne .nom{min-width:0; flex:0 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.ligne .pile{flex:1 0 auto; font-size:19px}
-.ligne .pile .plus{vertical-align:1px}
-.ligne.sel .nom{text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px}
-.ligne .monani{flex:none; width:44px; height:44px}
-.motstete{border-top:1px solid rgba(255,255,255,.2); padding-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px}
-.motstete h3{flex:1; margin:0; font-family:var(--display); font-weight:400; font-size:24px; line-height:1.15}
-.motstete .rond{font-weight:400; padding:0 15px}
-.motstete .rond.ico{width:44px; padding:0}
-#recap{margin:6px 0 0; font-size:16px; line-height:1.4}
-.pause .wordlist{gap:6px 3px; margin:12px 0 0; padding:0}
-.pause .word{padding:4px 8px; border:none; border-radius:15px; background:none; color:inherit; font-size:18px; line-height:1.3; font-weight:400; letter-spacing:0}
-.pause .word.got{padding:4px 11px; background:var(--ruban); color:var(--nuit)}
 @media (max-width:340px){ .icobtn{width:38px; height:44px; font-size:19px} .seed{gap:6px} }
-@media (max-width:360px){ .podium .monani{width:78px; height:78px} .motstete .rond:not(.ico){padding:0 12px; font-size:15px} }
 @media (min-width:520px){ .scene{border-radius:0 0 0 0; -webkit-mask-image:linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image:linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent)} }
 @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
 
 /* ==================== Style affiche : Anton, Space Grotesk, banderole rose ==================== */
 :root{--rose:#e6175d}
 body{font-weight:500}
-.card h2, .tetiere h2, .motstete h3, .choix .nm, .vide b, #ficheCard .tetiere h2, .disc .ttl{text-transform:uppercase; letter-spacing:.3px}
+.card h2, .tetiere h2, .choix .nm, .vide b, #ficheCard .tetiere h2, .disc .ttl{text-transform:uppercase; letter-spacing:.3px}
 .card h2{font-size:32px; line-height:1.25}
 .card, .feuille{border-radius:14px}
 .feuille{border-radius:14px 14px 0 0}
@@ -532,16 +491,6 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
 .stats{gap:18px; padding-top:12px}
 
 /* Pause */
-.pausetop{align-items:center}
-.pausetop h2{padding:3px 12px 4px; background:var(--rose); color:#fff; font-size:clamp(20px, 6vw, 24px); text-transform:uppercase; letter-spacing:.3px; transform:rotate(-2deg)}
-.pausetop span{font-weight:500}
-.marche b{font-weight:700; font-size:15px}
-.marche i{line-height:1.25}
-.pause .word{font-size:17px; font-weight:500; border-radius:8px}
-.pause .word.got{font-weight:700}
-.plus{border-radius:6px}
-.motstete .rond{font-weight:500; font-size:15px}
-@media (max-width:350px){ .podium .monani{width:52px; height:52px} .podium .pile{font-size:18px; line-height:23px} }
 
 /* ==================== Tablettes et ordinateurs ==================== */
 /* Écran large mais pas couché : la partie reste au milieu, le paysage va d'un bord à l'autre */
@@ -569,25 +518,6 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
   .forming .w{font-size:38px}
   .found{font-size:19px}
   #score{font-size:50px}
-}
-/* Pause sur grand écran : le paysage va d'un bord à l'autre, le podium au milieu */
-@media (min-width:520px){
-  .pause{overflow-x:hidden}
-  .pause .scene{width:100vw; max-height:none; margin:0 0 0 calc(50% - 50vw); -webkit-mask-image:none; mask-image:none}
-  .pausetop, .podium, .personne{left:calc(50vw - 210px); right:calc(50vw - 210px)}
-}
-@media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:5/4){
-  .pausecol{max-width:none; padding:0 max(40px, calc(50vw - 540px)) 32px}
-  .pause .pausecol{display:grid; grid-template:auto auto auto 1fr / 380px minmax(0, 1fr); column-gap:56px}
-  .pause .scene{grid-column:1 / -1; height:360px; margin-left:calc(-1 * max(40px, 50vw - 540px))}
-  .pausetop{left:max(40px, calc(50vw - 540px)); right:max(40px, calc(50vw - 540px)); top:28px}
-  .pausetop h2{font-size:clamp(28px, 2.9vw, 38px)} .pausetop span{font-size:clamp(17px, 1.6vw, 20px)}
-  .podium, .personne{left:calc(50vw - 230px); right:calc(50vw - 230px)}
-  .pause .lignes{grid-area:2 / 1 / -1 / 2; padding-top:20px} .ligne{font-size:19px}
-  .motstete{grid-column:2; border:none; padding-top:22px} .motstete h3{font-size:30px}
-  #recap{grid-column:2; font-size:17px} .pause .wordlist{grid-column:2; align-content:flex-start}
-  .pause .lignes:empty{display:none}                /* trois joueurs ou moins : les mots prennent toute la largeur */
-  .lignes:empty ~ .motstete, .lignes:empty ~ #recap, .lignes:empty ~ .wordlist{grid-column:1 / -1}
 }
 
 /* Revoir la grille pendant la pause : le paysage se fond dans la couleur du fond, les cases passent au beige, et le retour aux scores est au milieu du paysage */
@@ -674,6 +604,105 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
   .palmune .retour{left:22px; font-size:21px} .palmune .gros{left:32px; top:76px; font-size:min(12vw, 26svh)} .palmune .qui{left:32px; bottom:28px; font-size:28px}
   .palmliste{margin:auto; padding:68px 32px 24px} .palmliste ol{margin-top:14px} .palmliste li{font-size:20px} .palmliste .gros{font-size:28px}
 }
+
+/* ==================== Fin de la manche : podium, bilan, suite du classement, mots par nombre de points ==================== */
+.pause .scene{max-height:none; height:calc(clamp(330px, 44svh, 372px) + env(safe-area-inset-top)); color:var(--encre)}
+.pause button{border:none; color:inherit; font-size:inherit; font-weight:inherit; cursor:pointer}
+.pausetop{position:absolute; left:20px; top:calc(18px + env(safe-area-inset-top))}
+.pausetop h2{margin:0; padding:3px 12px 4px; background:var(--rose); color:#fff; font-family:var(--display); font-weight:400; font-size:clamp(22px, 6.4vw, 25px); line-height:1.2; letter-spacing:.3px; text-transform:uppercase; white-space:nowrap; transform:rotate(-2deg)}
+.pausetop span{display:block; margin:8px 0 0 2px; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums}
+#pauseMenuBtn{position:absolute; z-index:2; right:12px; top:calc(16px + env(safe-area-inset-top)); width:44px; height:44px; padding:0; background:none; display:flex; align-items:center; justify-content:center}
+#pauseMenuBtn svg{width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round}
+.menu{z-index:55}                                               /* au-dessus de la pause */
+.menu:not([hidden]) ~ .pause #pauseMenuBtn{visibility:hidden}
+.podium{pointer-events:none; position:absolute; left:16px; right:16px; bottom:0; display:flex; align-items:flex-end; gap:7px; text-align:center}
+.place{flex:1; min-width:0}
+.podium button{pointer-events:auto}
+.place .bete{display:block; width:var(--b); height:var(--b); margin:0 auto -3px; padding:0; background:none}
+.place{--b:clamp(70px, 24vw, 94px)} .place.m1{--b:clamp(78px, 26.6vw, 104px)}
+.bete svg{display:block; width:100%; height:100%; overflow:visible}
+.marche{position:relative; box-sizing:border-box; height:120px; padding:8px 3px 0; border-radius:9px 9px 0 0; background:var(--papier); color:var(--nuit)}
+.m1 .marche{height:142px; background:var(--ruban)} .m3 .marche{height:108px; background:#cdc1b0}
+.sel .marche{box-shadow:inset 0 -5px 0 var(--nuit)}
+.marche .mots-de{position:absolute; inset:0; padding:0; background:none}
+.marche b{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15.5px; font-weight:700; line-height:1.3}
+.emos{display:flex; align-items:center; gap:0; padding:0; background:none; font-size:17px; line-height:24px; white-space:nowrap}
+.emos .plus{margin-left:3px; padding:0 6px; border-radius:6px; background:rgba(38,34,30,.14); font-size:13px; font-weight:700; line-height:19px}
+.marche .emos{position:relative; min-height:24px; margin:0 auto}
+.marche i{display:flex; align-items:center; justify-content:center; gap:5px; font-family:var(--display); font-weight:400; font-style:normal; font-size:37px; line-height:1.08}
+.m1 .marche i{font-size:44px}
+.marche .badges, .ligne .badges{font-family:var(--ui); font-size:15px; line-height:1; white-space:nowrap}
+.personne{position:absolute; left:20px; right:20px; bottom:70px; text-align:center; font-size:18px; font-weight:500}
+@media (max-width:350px){ .marche .badges{font-size:12px} .pause .marche i{gap:2px; font-size:29px} .pause .m1 .marche i{font-size:33px} .emos{font-size:15px} .emos .plus{padding:0 4px; font-size:12px} .marche b{font-size:14px} }
+@media (max-height:700px){ .marche{height:106px} .m1 .marche{height:126px} .m3 .marche{height:97px} .place{--b:clamp(64px, 21vw, 79px)} .place.m1{--b:clamp(70px, 23.4vw, 88px)} .marche i{font-size:32px} .m1 .marche i{font-size:38px} }
+
+.bilan{padding-top:18px}
+.bilanqui{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; font-size:17px; font-weight:700}
+.bilanqui span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bilanqui button{flex:none; min-height:44px; margin:-10px 0; padding:0; background:none; font-weight:500; text-decoration:underline; text-underline-offset:4px}
+.compteurs{display:flex; flex-wrap:wrap; gap:14px 18px}
+.compteurs > div{flex:1 1 auto}
+.compteurs p{display:flex; align-items:baseline; gap:6px; margin:0; font-size:16px; font-weight:500; white-space:nowrap}
+.compteurs b{font-family:var(--display); font-weight:400; font-size:36px; line-height:1.05; letter-spacing:.3px}
+@media (max-width:350px){ .compteurs{gap:12px} .compteurs p{gap:4px; font-size:14px} .compteurs b{font-size:28px} }
+.jauge{height:8px; margin-top:8px; border-radius:4px; background:rgba(255,255,255,.16); overflow:hidden}
+.jauge i{display:block; height:100%; border-radius:4px; background:var(--ruban)}
+.pause #breakMin{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:46px; margin:17px 0 0; border-radius:10px; background:var(--papier); color:var(--nuit); font-size:16px; font-weight:700}
+#breakMin svg{width:20px; height:20px; fill:currentColor}
+
+.lignes{padding-top:10px}
+.ligne{display:flex; align-items:center; gap:12px; min-height:60px; font-size:18px}
+.ligne > span:first-child{flex:none; width:20px; font-size:17px; opacity:.8}
+.ligne .bete{flex:none; width:46px; height:46px; padding:0; background:none}
+.ligne .bete svg *{animation:none !important}                   /* dessins fixes : seuls ceux du podium bougent */
+.ligne .qui{flex:1; min-width:0}
+.ligne .nom{display:block; max-width:100%; padding:3px 0 0; background:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; line-height:1.3; text-align:left}
+.ligne.sel .nom{text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:2px}
+.ligne .emos .plus{background:rgba(255,255,255,.18)}
+.ligne > strong{font-family:var(--display); font-weight:400; font-size:27px}
+
+.mots{padding-top:16px}
+.mots .aide{display:flex; align-items:center; gap:9px; margin:0 0 12px; font-size:16px; font-weight:500}
+.aide svg{flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.bareme{display:flex; gap:12px; padding:12px 0 12px; border-top:1px solid rgba(255,255,255,.2)}
+.bareme > div:first-child{flex:none; width:54px; font-size:15px; font-weight:500; line-height:1.35; white-space:nowrap}
+.bareme b{display:block; font-family:var(--display); font-weight:400; font-size:26px; line-height:1.1; opacity:.7}
+.bareme.des b{color:var(--ruban); opacity:1}
+.bareme small{display:block; margin-top:2px; font-size:15px; opacity:.85}
+.bareme > div:last-child{flex:1; min-width:0; display:flex; flex-wrap:wrap; align-content:flex-start; gap:2px 3px}
+.pause .mot{height:38px; padding:0 7px; border-radius:8px; background:none; font-size:18px; font-weight:500; line-height:1.2}
+.mot span{border-bottom:1.5px dotted rgba(243,239,230,.55)}
+.pause .mot.got{padding:0 11px; background:var(--ruban); color:var(--nuit); font-weight:700}
+.mot.got span{border-color:rgba(38,34,30,.55)}
+
+@media (min-width:520px){
+  .pause{overflow-x:hidden}
+  .pause .scene{width:100vw; max-height:none; margin:0 0 0 calc(50% - 50vw); -webkit-mask-image:none; mask-image:none}
+  .pausetop, .podium, .personne{left:calc(50vw - 210px)} .podium, .personne{right:calc(50vw - 210px)}
+  #pauseMenuBtn{right:calc(50vw - 218px)}
+}
+@media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:5/4){
+  .pausecol{max-width:none; padding:0 max(40px, calc(50vw - 540px)) 40px; display:grid; grid-template:auto auto auto 1fr / 350px minmax(0, 1fr); column-gap:60px}
+  .pause .scene{grid-column:1 / -1; height:400px; margin-left:calc(-1 * max(40px, 50vw - 540px))}
+  .pausetop{left:max(40px, calc(50vw - 540px)); top:28px} .pausetop h2{font-size:38px} .pausetop span{margin-top:14px; font-size:20px}
+  #pauseMenuBtn{right:24px; top:20px}
+  .podium{left:calc(50vw - 280px); right:calc(50vw - 280px)} .place{--b:122px} .place.m1{--b:136px}
+  .marche{height:148px; padding-top:11px} .m1 .marche{height:176px} .m3 .marche{height:134px} .marche b{font-size:19px} .marche .emos{font-size:21px; line-height:28px} .marche i{font-size:47px} .m1 .marche i{font-size:56px}
+  .lignes{grid-area:2 / 1 / -1 / 2; padding-top:20px}
+  .bilan, .pause .mots, .pause #breakMin{grid-column:2} .bilan{padding-top:26px} .compteurs{gap:28px} .compteurs > div{flex:1 1 0} .compteurs b{font-size:40px} .mot{font-size:19px}
+  .seul .lignes{display:none} .seul .bilan, .seul .mots, .pause .seul #breakMin{grid-column:1 / -1}      /* trois joueurs ou moins : toute la largeur */
+}
+/* Définition d'un mot */
+#defModal{padding:0; align-items:flex-end}
+#defCard{position:relative; box-sizing:border-box; width:100%; max-width:460px; max-height:80svh; overflow-y:auto; padding:22px 20px max(26px, env(safe-area-inset-bottom)); border-radius:16px 16px 0 0; text-align:left}
+#defCard h2{margin:0 48px 12px 0; font-size:clamp(34px, 11vw, 46px); line-height:1.1; overflow-wrap:anywhere}
+#defClose{position:absolute; right:10px; top:14px; width:44px; height:44px; padding:0; border:none; background:none; color:inherit; cursor:pointer}
+#defClose svg{display:block; width:30px; height:30px; margin:auto; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round}
+.defpts{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:0 0 16px; font-size:16px; font-weight:500}
+.defpts b{padding:4px 10px 5px; border-radius:7px; background:var(--rose); color:#fff; font-family:var(--display); font-weight:400; font-size:20px; line-height:1.2; white-space:nowrap}
+#defText{margin:0; font-size:18px; line-height:1.5}
+#defText p{margin:0 0 10px}
+@media (min-width:520px){ #defModal{align-items:center} #defCard{border-radius:16px} }
 </style>
 </head>
 <body>
@@ -1340,7 +1369,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     solveGridAsync(state.grid, (all) => {                      // découpé : ne bloque plus le démarrage de manche
       if (state.seed !== seed) return;
       state.solution = all;
-      if (NET.state && NET.state.phase === "break" && el("solhead")){ breakAll = all; renderWordlist(); }
+      if (NET.state && NET.state.phase === "break" && el("mots")){ breakAll = all; renderWordlist(); }
     });
   }
 
@@ -1365,6 +1394,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
         submitScore(true);
         showBreak(st);
       } else {
+        submitScore();                                                  // ne renvoie que si le dernier envoi a échoué
         updateLeaderboardDom();
       }
     }
@@ -1401,7 +1431,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     NET.lastSent = state.score; NET.sentAt = now;
     apiPost("/api/score", { id: NET.id, score: state.score, round: NET.state.round, words: [...state.found.keys()], total: state.solution.length })
       .then(r => { if (r.status === 401) return rejoin(); if (r.json && r.json.leaderboard){ NET.leaderboard = r.json.leaderboard; if (NET.state.phase === "break") updateLeaderboardDom(); } })
-      .catch(() => {});
+      .catch(() => { NET.lastSent = -1; });                    // pas passé : on renverra à la prochaine synchronisation
   }
 
   let breakAll = [];   // mots de la grille (solution) du bilan en cours
@@ -1421,38 +1451,40 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   }
   async function loadBreakBadges(){
     try { buildRankMaps(await apiGet("/api/records")); renderPlayers(); } catch {}
-    refreshCompanion();                                        // la manche est enregistrée : l'animal a pu changer de mains
   }
 
   const isMe = (e) => e.username === NET.username;
   // Quelques smileys (jamais deux fois le même) puis « +13 » : un joueur peut avoir des dizaines d'animaux
-  function pile(e, n){
-    let keys = (e.animaux || []).slice().reverse();             // les derniers gagnés d'abord
-    if (isMe(e) && NET.compagnon && keys.includes(NET.compagnon)) keys = [NET.compagnon, ...keys.filter((k) => k !== NET.compagnon)];
-    const emos = [...new Set(keys.map((k) => Decor.animal(k).emoji))].filter(Boolean).slice(0, n);
-    const reste = keys.length - emos.length;
-    return emos.map((x) => `<span>${x}</span>`).join("") + (reste > 0 ? ` <span class="plus">+${reste}</span>` : "");
+  function emos(e, i, nom){
+    let keys = (e.animaux || []).slice().reverse();             // le compagnon, puis les derniers gagnés
+    const c = compagnonDe(e); if (keys.includes(c)) keys = [c, ...keys.filter((k) => k !== c)];
+    if (!keys.length) return "";
+    const L = [...new Set(keys.map((k) => Decor.animal(k).emoji))].filter(Boolean).slice(0, 3), reste = keys.length - L.length;
+    return `<button class="emos" data-ani="${i}" aria-label="Les animaux de ${nom}">${L.map((x) => `<span>${x}</span>`).join("")}${reste > 0 ? `<span class="plus">+${reste}</span>` : ""}</button>`;
   }
-  const monAnimal = () => NET.compagnon && !NET.perdu ? `<span class="monani" style="display:block">${Decor.portrait(NET.compagnon, heure() === "nuit")}</span>` : "";
+  const compagnonDe = (e) => isMe(e) && (e.animaux || []).includes(NET.compagnon) ? NET.compagnon : e.compagnon || "";
+  function bete(e, i, nom){
+    const svg = Decor.portrait(compagnonDe(e), heure() === "nuit");
+    return svg ? `<button class="bete" data-ani="${i}" aria-label="Les animaux de ${nom}">${svg}</button>` : "";
+  }
   const selOn = (i, e) => (breakSel < 0 && isMe(e)) || breakSel === i;
 
   function podiumHTML(){
     const L = NET.leaderboard;
     if (!L.length) return `<div class="personne">Personne n'a marqué à cette manche</div>`;
     return [1, 0, 2].map((i) => {                              // 2e à gauche, 1er au milieu, 3e à droite
-      const e = L[i]; if (!e) return `<div></div>`;
-      const moi = isMe(e), nom = moi ? "Toi" : escT(e.username), p = pile(e, moi ? 2 : 7);
-      return `<div class="m${i+1}${selOn(i, e) ? " sel" : ""}">`
-        + `<button data-ani="${i}" aria-label="Les animaux de ${nom}">${moi ? monAnimal() : ""}<span class="pile" style="display:block">${p}</span></button>`
-        + `<button data-i="${i}" aria-label="Les mots de ${nom}"><span class="marche" style="display:block"><b>${nom}</b><i>${e.score}</i>${badgesFor(e.username)}</span></button></div>`;
+      const e = L[i]; if (!e) return `<div class="place"></div>`;
+      const nom = isMe(e) ? "Toi" : escT(e.username);
+      return `<div class="place m${i+1}${selOn(i, e) ? " sel" : ""}">${bete(e, i, nom)}<div class="marche"><button class="mots-de" data-i="${i}" aria-label="Les mots de ${nom}"></button>`
+        + `<b>${nom}</b>${emos(e, i, nom)}<i>${badgesFor(e.username)}${e.score}</i></div></div>`;
     }).join("");
   }
   function lignesHTML(){
     return NET.leaderboard.slice(0, 12).map((e, i) => {
       if (i < 3) return "";
-      const moi = isMe(e), nom = moi ? "Toi" : escT(e.username);
-      return `<div class="ligne${selOn(i, e) ? " sel" : ""}">${moi ? monAnimal() : ""}<button class="nom" data-i="${i}">${i+1}. ${nom}${badgesFor(e.username)}</button>`
-        + `<button class="pile" data-ani="${i}" aria-label="Les animaux de ${nom}">${pile(e, 5)}</button><span>${e.score}</span></div>`;
+      const nom = isMe(e) ? "Toi" : escT(e.username);
+      return `<div class="ligne${selOn(i, e) ? " sel" : ""}"><span>${i+1}</span>${bete(e, i, nom) || `<span class="bete"></span>`}`
+        + `<div class="qui"><button class="nom" data-i="${i}" aria-label="Les mots de ${nom}">${nom}${badgesFor(e.username)}</button>${emos(e, i, nom)}</div><strong>${e.score}</strong></div>`;
     }).join("");
   }
   // on ne reconstruit que ce qui change : sinon l'animation de l'animal repartirait à zéro chaque seconde
@@ -1462,8 +1494,12 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     const key = html.replace(/_\d+/g, "");
     if (node.lastKey !== key){ node.lastKey = key; node.innerHTML = html; }
   }
-  function renderPlayers(){ put(el("podium"), podiumHTML()); put(el("lignes"), lignesHTML()); }
-  function updateLeaderboardDom(){ if (el("podium")){ renderPlayers(); renderWordlist(); } }
+  function renderPlayers(){
+    put(el("podium"), podiumHTML()); put(el("lignes"), lignesHTML());
+    if (el("lignes")) el("lignes").parentElement.classList.toggle("seul", NET.leaderboard.length <= 3);
+  }
+  function updateLeaderboardDom(){                             // appelé chaque seconde
+    if (el("podium")){ renderPlayers(); renderWordlist(); } }
 
   function wordSetFor(sel){
     if (sel < 0) return new Set(state.found.keys());                 // moi (source locale, fiable)
@@ -1472,15 +1508,22 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     return new Set((e && e.words) ? e.words : []);
   }
   function renderWordlist(){
-    const list = el("wordlist"), recap = el("recap");
-    if (!list || !recap || !breakAll.length) return;
-    const set = wordSetFor(breakSel), e = NET.leaderboard[breakSel];
-    const max = breakAll.reduce((s,w) => s + scoreFor(w.length), 0);
-    const got = breakAll.filter(w => set.has(w)).length;
-    const score = breakSel < 0 ? state.score : (e ? e.score : 0);
-    el("solhead").textContent = `Les ${breakAll.length} mots`;
-    put(recap, `${breakSel < 0 || !e ? "Toi" : escT(e.username)} : ${got} mot${got > 1 ? "s" : ""}, ${score} points sur ${max}`);
-    put(list, breakAll.map(w => `<span class="word${set.has(w) ? " got" : ""}" data-w="${w}">${w}</span>`).join(""));
+    const list = el("mots"), recap = el("recap"); if (!list || !recap) return;
+    const e = breakSel < 0 ? null : NET.leaderboard[breakSel], set = wordSetFor(breakSel), score = e ? e.score : state.score;
+    const max = breakAll.reduce((s, w) => s + scoreFor(w.length), 0), n = breakAll.length, got = n ? breakAll.filter((w) => set.has(w)).length : set.size;
+    const compteur = (x, y, nom) => `<div><p><b>${x}</b>${nom}${x > 1 ? "s" : ""}${y ? ` sur ${y}` : ""}</p><div class="jauge"><i style="width:${y ? Math.round(x / y * 100) : 0}%"></i></div></div>`;
+    put(recap, (e ? `<div class="bilanqui"><span>Les mots de ${escT(e.username)}</span><button data-moi>Revoir les miens</button></div>` : "")
+      + `<div class="compteurs">${compteur(score, max, "point")}${compteur(got, n, "mot")}</div>`);
+    if (!n) return put(list, `<p class="aide">Recherche des mots de la grille…</p>`);
+    // une section par nombre de points, de la plus chère à la moins chère
+    const par = new Map();
+    for (const w of breakAll){ const p = scoreFor(w.length); if (!par.has(p)) par.set(p, []); par.get(p).push(w); }
+    put(list, `<p class="aide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/></svg>Touche un mot pour lire sa définition</p>`
+      + [...par].sort((a, b) => b[0] - a[0]).map(([p, L]) => {
+        const k = L.filter((w) => set.has(w)).length;
+        return `<section class="bareme${k ? " des" : ""}"><div><b>${p}</b>point${p > 1 ? "s" : ""}<small aria-label="${k} trouvé${k > 1 ? "s" : ""} sur ${L.length}">${k} / ${L.length}</small></div><div>`
+          + L.sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).map((w) => `<button class="mot${set.has(w) ? " got" : ""}" data-w="${w}"><span>${w}</span></button>`).join("") + "</div></section>";
+      }).join(""));
   }
 
   // Pendant la pause : on = on revoit la grille, sinon les scores
@@ -1493,53 +1536,40 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     box.innerHTML = `<div class="pausecol">
       <div class="scene"><div class="decor" id="decorPause"></div>
         <div class="pausetop"><h2>Fin de la manche</h2><span id="nextIn"></span></div>
+        <button id="pauseMenuBtn" aria-label="Menu" aria-haspopup="true"><svg aria-hidden="true" viewBox="0 0 26 26"><path d="M3 7h20M3 13h20M9 19h14"/></svg></button>
         <div class="podium" id="podium"></div></div>
+      <div class="bilan" id="recap"></div>
+      <button id="breakMin"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Revoir la grille</button>
       <div class="lignes" id="lignes"></div>
-      <div class="motstete"><h3 id="solhead">Les mots</h3>
-        <button class="rond ico" id="breakMin" aria-label="Revoir la grille" title="Revoir la grille">▾</button>
-        <button class="rond" id="breakRecordsBtn">🏆 Palmarès</button></div>
-      <div id="recap">Toi : ${state.found.size} mot${state.found.size > 1 ? "s" : ""}, ${state.score} points</div>
-      <div class="wordlist" id="wordlist"></div></div>`;
-    renderDecor(); renderPlayers();
+      <div class="mots" id="mots"></div></div>`;
+    renderDecor(); renderPlayers(); renderWordlist(); uiTick();
+    el("pauseMenuBtn").onclick = () => toggleMenu(true);
     el("breakMin").onclick = () => revoirGrille(true);
     el("breakExpand").onclick = () => revoirGrille(false);
-    el("breakRecordsBtn").onclick = openRecords;
     box.firstElementChild.onclick = (ev) => {
-      const ani = ev.target.closest("[data-ani]"), row = ev.target.closest("[data-i]");
+      const ani = ev.target.closest("[data-ani]"), row = ev.target.closest("[data-i]"), mot = ev.target.closest("[data-w]");
+      if (mot) return showDef(mot.dataset.w);
       if (ani) return openFiche(NET.leaderboard[+ani.dataset.ani]);
-      if (!row) return;
-      const i = +row.dataset.i;
-      breakSel = (NET.leaderboard[i] && isMe(NET.leaderboard[i])) ? -1 : i;
+      if (ev.target.closest("[data-moi]")) breakSel = -1;
+      else if (row){ const i = +row.dataset.i, e = NET.leaderboard[i]; breakSel = e && isMe(e) ? -1 : i; }
+      else return;
       renderPlayers(); renderWordlist();
     };
-    // Appui long (mobile) / double-clic (desktop) sur un mot -> définition
-    const wl = el("wordlist");
-    let lpT = null, lpX = 0, lpY = 0;
-    const cancelLp = () => { clearTimeout(lpT); lpT = null; };
-    wl.onpointerdown = (ev) => {
-      const s = ev.target.closest(".word"); if (!s) return;
-      const w = s.dataset.w; lpX = ev.clientX; lpY = ev.clientY;
-      cancelLp(); lpT = setTimeout(() => { lpT = null; showDef(w); }, 400);
-    };
-    // un doigt tremble toujours un peu : on n'annule qu'au-delà de 12 px
-    wl.onpointermove = (ev) => { if (Math.hypot(ev.clientX - lpX, ev.clientY - lpY) > 12) cancelLp(); };
-    wl.oncontextmenu = (ev) => ev.preventDefault();              // sinon le menu du téléphone coupe l'appui long
-    wl.onpointerup = cancelLp;
-    wl.onpointercancel = cancelLp;
-    wl.ondblclick = (ev) => { const s = ev.target.closest(".word"); if (s) showDef(s.dataset.w); };
     fillSolution(st.seed);
-    // le serveur enregistre la manche 5 s après le début de la pause : on demande le palmarès juste après
-    const elapsed = st.breakMs - (st.phaseEndsAt - serverNow());
-    setTimeout(loadBreakBadges, Math.max(0, 6000 - elapsed));
+    // animaux et scores arrivent avec la page ; le serveur enregistre la manche 10 s après le début de la pause : on vérifie juste après
+    loadBreakBadges();
+    clearTimeout(badgesT);
+    badgesT = setTimeout(() => { loadBreakBadges(); refreshCompanion(); }, Math.max(0, 11_000 - st.breakMs + (st.phaseEndsAt - serverNow() > 0 ? st.phaseEndsAt - serverNow() : 0)));
   }
+  let badgesT = null;
   function fillSolution(seed){
     setTimeout(() => {
-      if (!el("solhead") || !NET.state || NET.state.phase !== "break") return;
+      if (!el("mots") || !NET.state || NET.state.phase !== "break") return;
       const grid = (state.seed === seed && state.grid.length) ? state.grid : gridFromSeed(seed);
       if (state.solution.length){ breakAll = state.solution; renderWordlist(); return; }
       renderWordlist();                                        // on affiche déjà les mots trouvés
       solveGridAsync(grid, (all) => {                          // puis la grille complète, sans geler l'écran
-        if (!el("solhead") || !NET.state || NET.state.phase !== "break") return;
+        if (!el("mots") || !NET.state || NET.state.phase !== "break") return;
         if (state.seed === seed) state.solution = all;
         breakAll = all; renderWordlist();
       });
@@ -2716,8 +2746,12 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   const escDef = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   async function showDef(word){
     if (!word) return;
-    el("defCard").innerHTML = `<div class="kicker">Définition</div><h2>${escT(word)}</h2><div id="defText">…</div><button class="btn ghost" id="defClose">Fermer</button>`;
-    el("defModal").hidden = false;
+    const p = scoreFor(word.length), enPause = NET.online && NET.state && NET.state.phase === "break";
+    const qui = !enPause ? [] : [...(state.found.has(word) ? ["toi"] : []), ...NET.leaderboard.filter((e) => !isMe(e) && (e.words || []).includes(word)).map((e) => escT(e.username))];
+    const noms = qui.length > 3 ? `${qui.slice(0, 2).join(", ")} et ${qui.length - 2} autres` : qui.join(", ").replace(/, ([^,]*)$/, " et $1");
+    el("defCard").innerHTML = `<button id="defClose" aria-label="Fermer"><svg aria-hidden="true" viewBox="0 0 26 26"><path d="M6 6l14 14M20 6L6 20"/></svg></button><h2>${escT(word)}</h2>
+      <p class="defpts"><b>${p} point${p > 1 ? "s" : ""}</b>${enPause ? (qui.length ? `Trouvé par ${noms}` : "Personne ne l'a trouvé") : ""}</p><div id="defText"><p>Recherche de la définition…</p></div>`;
+    el("defModal").hidden = false; el("defClose").focus({ preventScroll: true });
     el("defClose").onclick = () => { el("defModal").hidden = true; };
     let defs = defCache.get(word);
     if (defs === undefined){
@@ -2725,9 +2759,12 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
       catch { defs = []; }
       if (defs.length) defCache.set(word, defs);                // un échec n'est pas gardé : on pourra réessayer
     }
-    const t = el("defText"); if (!t) return;
+    const t = el("defText"); if (!t || el("defCard").querySelector("h2").textContent !== word) return;      // un autre mot a été ouvert entre-temps
     t.innerHTML = defs.length ? defs.map((d) => `<p>${escDef(d)}</p>`).join("") : `<p>Définition introuvable.</p>`;
   }
+
+  el("defModal").onclick = (ev) => { if (ev.target === el("defModal")) el("defModal").hidden = true; };
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") el("defModal").hidden = true; });
 
   window.addEventListener("resize", drawPath);
 

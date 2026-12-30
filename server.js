@@ -22,7 +22,7 @@ const PLAY_MS = Number(process.env.PLAY_MS || 120_000); // 2 min de jeu
 const BREAK_MS = Number(process.env.BREAK_MS || 30_000); // 30 s pour voir les scores
 const CYCLE_MS = PLAY_MS + BREAK_MS;
 const EPOCH = 0;          // référence fixe : ne plus la changer une fois en prod
-const FLUSH_DELAY_MS = 5000;   // délai après le début de la pause avant d'enregistrer (laisse arriver les derniers scores)
+const FLUSH_DELAY_MS = 10_000; // délai après le début de la pause avant d'enregistrer (laisse arriver les derniers scores)
 const KEEP_ROUNDS = 10;   // on ne garde que les dernières manches en mémoire
 const MAX_NAME = 24;
 // Retire emojis / pictogrammes / drapeaux d'un pseudo, compacte les espaces et tronque
@@ -41,6 +41,8 @@ const scoresByRound = new Map();  // round -> Map(id -> { id, username, score, w
 // ---------- Scores persistants (SQLite/libsql) ----------
 const scoresDb = createClient({ url: process.env.SCORES_DB || "file:./scores.db" });
 const flushedRounds = new Set();
+const flushTs = new Map();         // round -> date d'enregistrement, pour corriger un score arrivé encore plus tard
+const capturedRounds = new Set();  // manches dont les animaux ont été attribués pour de bon
 
 async function initScoresDb() {
   await scoresDb.execute(`CREATE TABLE IF NOT EXISTS results(
@@ -185,7 +187,7 @@ async function getDefinition(mot) {
   return defs;
 }
 
-// Écrit en base les résultats des manches terminées (manche courante incluse 5 s après le début de la pause)
+// Écrit en base les résultats des manches terminées (manche courante incluse 10 s après le début de la pause)
 let flushing = null;   // une seule écriture à la fois : les autres demandes attendent la même
 function flushFinishedRounds() {
   return flushing ||= doFlush().finally(() => { flushing = null; });
@@ -196,7 +198,7 @@ async function doFlush() {
     const finished = round < cur.round || (round === cur.round && cur.phase === "break" && cur.breakMs - cur.msLeft >= FLUSH_DELAY_MS);
     if (!finished || flushedRounds.has(round)) continue;
     flushedRounds.add(round);
-    const ts = Date.now();
+    const ts = Date.now(); flushTs.set(round, ts);
     for (const e of m.values()) {
       if (e.score <= 0) continue;            // AFK : pas persisté
       const found = e.words ? e.words.length : 0;
@@ -209,10 +211,23 @@ async function doFlush() {
     }
     recordsCache = null;       // le palmarès a changé
     await captureAnimals(m);   // attribue les emojis d'animaux trouvés cette manche
+    capturedRounds.add(round);
   }
   if (flushedRounds.size > 200) {
-    for (const r of flushedRounds) { if (r < cur.round - KEEP_ROUNDS) flushedRounds.delete(r); }
+    for (const r of flushedRounds) { if (r < cur.round - KEEP_ROUNDS){ flushedRounds.delete(r); flushTs.delete(r); capturedRounds.delete(r); } }
   }
+}
+
+// Un score arrivé après l'enregistrement de sa manche (très mauvaise connexion) : on corrige la ligne, ou on l'ajoute
+async function corrigeResultat(e, ts) {
+  if (e.score <= 0) return;
+  if (flushing) await flushing.catch(() => {});   // l'enregistrement est en cours : on passe après lui
+  const found = e.words ? e.words.length : 0;
+  try {
+    const r = await scoresDb.execute({ sql: "UPDATE results SET username = ?, score = ?, found = ?, total = ? WHERE user_id = ? AND ts = ?", args: [e.username, e.score, found, e.total || 0, e.id, ts] });
+    if (!r.rowsAffected) await scoresDb.execute({ sql: "INSERT INTO results(user_id, username, score, found, total, ts) VALUES(?,?,?,?,?,?)", args: [e.id, e.username, e.score, found, e.total || 0, ts] });
+    recordsCache = null;
+  } catch { /* on n'interrompt pas le jeu pour un souci d'écriture */ }
 }
 
 // Top 10 par fenêtre : meilleur par joueur (le bare-column suit le MAX, donc le bon pseudo)
@@ -313,12 +328,31 @@ function currentRound(now = Date.now()) {
 function leaderboard(round, reveal = false) {
   const m = scoresByRound.get(round);
   if (!m) return [];
+  const tenus = reveal ? animauxTenus(round) : null;
   return [...m.values()]
     .filter((e) => e.score > 0)              // joueurs AFK (0 point) masqués
     .sort((a, b) => b.score - a.score)
     .map((e) => reveal
-      ? { username: e.username, score: e.score, words: e.words || [], emojis: emojisFor(e.id), animaux: animalsFor(e.id) }
+      ? { username: e.username, score: e.score, words: e.words || [], ...animauxDe(e.id, tenus) }
       : { username: e.username, score: e.score, emojis: emojisFor(e.id) });
+}
+
+// Qui tient quel animal, tout de suite : dès la fin de la manche, d'après les scores déjà reçus.
+// L'attribution définitive se fait à l'enregistrement (captureAnimals) ; un score en retard peut encore la changer d'ici là.
+function animauxTenus(round) {
+  const qui = new Map([...animalHolders].map(([animal, h]) => [animal, h.id]));
+  if (!capturedRounds.has(round)) for (const [animal, e] of gagnants(scoresByRound.get(round))) {
+    if (qui.get(animal) !== (e.id || "")) { qui.delete(animal); qui.set(animal, e.id || ""); }
+  }
+  const tenus = new Map();
+  for (const [animal, id] of qui) { if (!tenus.has(id)) tenus.set(id, []); tenus.get(id).push(animal); }
+  return tenus;
+}
+function animauxDe(id, tenus) {
+  const L = tenus.get(id) || [], caches = hiddenAnimals.get(id);
+  let compagnon = companions.get(id) || "";
+  if (!compagnon || (!heldBy(id).length && L.length)) compagnon = L[L.length - 1] || "";
+  return { compagnon: L.includes(compagnon) ? compagnon : "", animaux: L.filter((a) => !(caches && caches.has(a))) };
 }
 
 function recordScore(id, round, score, words, total) {
@@ -606,11 +640,6 @@ async function companionOf(id) {
   return { compagnon: animal, perdu: !!animal && !holds(id, animal) };
 }
 
-// Animaux (non masqués) détenus par un joueur
-function animalsFor(id) {
-  const hidden = hiddenAnimals.get(id);
-  return heldBy(id).filter((a) => !(hidden && hidden.has(a)));
-}
 // Emojis (uniques, non masqués) détenus par un joueur
 function emojisFor(id) {
   if (!id) return [];
@@ -624,21 +653,20 @@ function emojisFor(id) {
   return out;
 }
 // Fin de manche : chaque animal trouvé va au meilleur score parmi ceux qui l'ont trouvé
+function gagnants(roundMap) {
+  const out = new Map();
+  for (const e of roundMap ? roundMap.values() : []) {
+    for (const w of e.words || []) if (Object.hasOwn(NORM_ANIMOJI, w) && (!out.has(w) || e.score > out.get(w).score)) out.set(w, e);
+  }
+  return out;
+}
 async function captureAnimals(roundMap) {
-  const players_ = [...roundMap.values()];
-  for (const animal in NORM_ANIMOJI) {
-    let best = null;
-    for (const e of players_) {
-      if (e.words && e.words.includes(animal) && (!best || e.score > best.score)) best = e;
-    }
-    if (best) {
-      const cur = animalHolders.get(animal);
-      if (!cur || cur.id !== (best.id || "")) {
-        const seul = !heldBy(best.id).length;                 // il n'en avait plus aucun : celui-ci l'accompagne
-        await setAnimalHolder(animal, best.id || "", best.username);
-        if (seul && best.id) await setCompanion(best.id, animal);
-      }
-    }
+  for (const [animal, best] of gagnants(roundMap)) {
+    const cur = animalHolders.get(animal);
+    if (cur && cur.id === (best.id || "")) continue;
+    const seul = !heldBy(best.id).length;                     // il n'en avait plus aucun : celui-ci l'accompagne
+    await setAnimalHolder(animal, best.id || "", best.username);
+    if (seul && best.id) await setCompanion(best.id, animal);
   }
 }
 
@@ -767,8 +795,11 @@ const server = http.createServer(async (req, res) => {
       const now = currentRound();
       const round = Number.isInteger(body.round) ? body.round : now.round;
       if (round !== now.round) return send(res, 409, { error: "round_closed", current: now.round });
+      const avant = { ...((scoresByRound.get(round) || new Map()).get(id) || {}) };
       if (!recordScore(id, round, score, words, total)) return send(res, 401, { error: "unknown_player" });
-      return send(res, 200, { ok: true, round, leaderboard: leaderboard(round) });
+      const e = scoresByRound.get(round).get(id);
+      if (flushTs.has(round) && (e.score !== avant.score || e.total !== avant.total)) await corrigeResultat(e, flushTs.get(round));
+      return send(res, 200, { ok: true, round, leaderboard: leaderboard(round, now.phase === "break") });
     }
 
     // Palmarès persistant : meilleurs scores + meilleure proportion (jour / semaine / all-time)
