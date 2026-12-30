@@ -611,23 +611,25 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
   .lignes:empty ~ .motstete, .lignes:empty ~ #recap, .lignes:empty ~ .wordlist{grid-column:1 / -1}
 }
 
-/* Revoir la grille pendant la pause : tout s'assombrit sauf la grille, avec un gros retour aux scores au milieu du paysage */
+/* Revoir la grille pendant la pause : le paysage se fond dans la couleur du fond, les cases passent au beige, et le retour aux scores est au milieu du paysage */
 .pause.mini{display:none}
-.revoir .app::before{content:""; position:absolute; inset:0; z-index:1; background:rgba(0,0,0,.6); pointer-events:none}
+.revoir .app::before{content:""; position:absolute; inset:0; z-index:1; background:var(--fond); opacity:.62; pointer-events:none}
+.revoir .tile::before{background:#e3dccf}
+.revoir.nuit .app::before{opacity:.5}
+.revoir.nuit .tile::before{background:#cfc8bb}
 .revoir .app .boardwrap, .revoir .app .stats{position:relative; z-index:2}
-.revoir .stats{opacity:.65}
+.revoir .stats{opacity:.85}
 .revoir .chrono, .revoir .forming, .revoir .dit, .revoir .bulle, .revoir .decor .bande{visibility:hidden}
 .pausevue{display:none}
-.revoir .pausevue{position:absolute; z-index:3; top:env(safe-area-inset-top); bottom:-26px; left:0; right:0; margin:0 auto; width:min(calc(100% - 40px), 420px); display:flex; flex-direction:column; justify-content:center; gap:clamp(8px, 2vh, 18px); color:var(--papier); pointer-events:none}      /* centré entre le haut de l'écran et la grille */
-.pausevue p{display:flex; align-items:baseline; justify-content:center; gap:12px; margin:0; font-size:18px; font-weight:500; font-variant-numeric:tabular-nums}
-.pausevue b, .pausevue button{font-family:var(--display); font-weight:400; line-height:1.1; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap}
-.pausevue b{font-size:clamp(34px, 5.6vh, 46px)}
-.pausevue button{height:clamp(58px, 10vh, 84px); border:none; border-radius:14px; background:var(--rose); color:#fff; font-size:min(10vw, 40px); cursor:pointer; pointer-events:auto}
+.revoir .pausevue{position:absolute; z-index:3; top:env(safe-area-inset-top); bottom:-26px; left:0; right:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; pointer-events:none}      /* centré entre le haut de l'écran et la grille */
+.pausevue p, .pausevue button{margin:0; font-family:var(--display); font-weight:400; line-height:1.1; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap}
+.pausevue p{color:var(--papier); font-size:40px; text-shadow:0 0 4px var(--fond), 0 1px 14px var(--fond), 0 0 26px var(--fond)}
+.pausevue button{height:64px; padding:0 28px; border:none; border-radius:12px; background:var(--rose); color:#fff; font-size:32px; cursor:pointer; pointer-events:auto}
 .pausevue button:active{background:#c4114d}
+@media (max-height:700px){ .revoir .pausevue{gap:9px} .pausevue p{font-size:33px} .pausevue button{height:56px; padding:0 24px; font-size:29px} }
 @media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:5/4){
-  .revoir .pausevue{bottom:0; width:min(calc(100% - 64px), 560px); gap:24px}
-  .pausevue p{font-size:24px} .pausevue b{font-size:64px}
-  .pausevue button{height:104px; font-size:min(4vw, 56px)}
+  .revoir .pausevue{bottom:0; gap:20px}
+  .pausevue p{font-size:58px} .pausevue button{height:84px; padding:0 38px; font-size:43px}
 }
 </style>
 </head>
@@ -638,7 +640,7 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
     <header class="scenetop" id="scenetop"><h1>Chasse aux mots</h1><div class="chrono" id="chrono">2:00</div></header>
     <div class="dit" id="dit" aria-hidden="true"></div>
     <button class="bulle" id="bulle" hidden></button>
-    <div class="pausevue"><p><b>Pause</b><span id="nextMini"></span></p><button id="breakExpand">Revoir les scores</button></div>
+    <div class="pausevue"><p>Pause <span id="nextMini"></span></p><button id="breakExpand">Revoir les scores</button></div>
     <button id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 26 26"><path d="M3 7h20M3 13h20M9 19h14"/></svg></button>
   </div>
 
@@ -1847,6 +1849,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
   function renderDecor(){
     const perdu = !!(NET.compagnon && NET.perdu), h = heure(), m = meteo();
     const jeu = el("decor"), pz = el("decorPause");
+    document.body.classList.toggle("nuit", h === "nuit");
     const base = { animal: NET.compagnon, present: !!NET.compagnon && !perdu, heure: h, meteo: m };
     const w = jeu.clientWidth || 390, H = jeu.clientHeight || 290, cote = COTE.matches;
     const u = cote ? Math.min(w / 386, H / 320) : LARGE.matches ? 460 / 390 : w / 390;      // taille d'une unité du dessin, en pixels
