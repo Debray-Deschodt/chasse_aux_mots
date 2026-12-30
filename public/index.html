@@ -598,7 +598,8 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
 .revoir.nuit .tile::before{background:#cfc8bb}
 .revoir .app .boardwrap, .revoir .app .stats{position:relative; z-index:2}
 .revoir .stats{opacity:.85}
-.revoir .chrono, .revoir .forming, .revoir .dit, .revoir .bulle, .revoir .decor .bande{visibility:hidden}
+.revoir .chrono, .revoir .forming, .revoir .dit, .revoir .bulle{visibility:hidden}
+.revoir #menuBtn{z-index:4; color:var(--papier)}                 /* le menu reste au-dessus du voile */
 .pausevue{display:none}
 .revoir .pausevue{position:absolute; z-index:3; top:env(safe-area-inset-top); bottom:-26px; left:0; right:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; pointer-events:none}      /* centré entre le haut de l'écran et la grille */
 .pausevue p, .pausevue button{margin:0; font-family:var(--display); font-weight:400; line-height:1.1; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap}
