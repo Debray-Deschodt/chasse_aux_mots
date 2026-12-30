@@ -637,9 +637,9 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
 @media (max-height:700px){ .marche{height:106px} .m1 .marche{height:126px} .m3 .marche{height:97px} .place{--b:clamp(64px, 21vw, 79px)} .place.m1{--b:clamp(70px, 23.4vw, 88px)} .marche i{font-size:32px} .m1 .marche i{font-size:38px} }
 
 .bilan{padding-top:18px}
-.bilanqui{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; font-size:17px; font-weight:700}
+.bilanqui{min-height:26px; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; font-size:17px; font-weight:700}
 .bilanqui span{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.bilanqui button{flex:none; min-height:44px; margin:-10px 0; padding:0; background:none; font-weight:500; text-decoration:underline; text-underline-offset:4px}
+.bilanqui button{flex:none; min-height:44px; margin:-12px 0; padding:0; background:none; font-weight:500; text-decoration:underline; text-underline-offset:4px}
 .compteurs{display:flex; flex-wrap:wrap; gap:14px 18px}
 .compteurs > div{flex:1 1 auto}
 .compteurs p{display:flex; align-items:baseline; gap:6px; margin:0; font-size:16px; font-weight:500; white-space:nowrap}
@@ -664,16 +664,14 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
 .mots{padding-top:16px}
 .mots .aide{display:flex; align-items:center; gap:9px; margin:0 0 12px; font-size:16px; font-weight:500}
 .aide svg{flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
-.bareme{display:flex; gap:12px; padding:12px 0 12px; border-top:1px solid rgba(255,255,255,.2)}
-.bareme > div:first-child{flex:none; width:54px; font-size:15px; font-weight:500; line-height:1.35; white-space:nowrap}
-.bareme b{display:block; font-family:var(--display); font-weight:400; font-size:26px; line-height:1.1; opacity:.7}
+.bareme{padding:7px 0 8px; border-top:1px solid rgba(255,255,255,.2)}
+.bareme .pts{display:inline-flex; align-items:center; gap:4px; height:28px; margin-right:6px; vertical-align:middle; font-size:14px; font-weight:700; white-space:nowrap}
+.bareme b{font-family:var(--display); font-weight:400; font-size:20px; line-height:1; opacity:.7}
 .bareme.des b{color:var(--ruban); opacity:1}
-.bareme small{display:block; margin-top:2px; font-size:15px; opacity:.85}
-.bareme > div:last-child{flex:1; min-width:0; display:flex; flex-wrap:wrap; align-content:flex-start; gap:2px 3px}
-.pause .mot{height:38px; padding:0 7px; border-radius:8px; background:none; font-size:18px; font-weight:500; line-height:1.2}
-.mot span{border-bottom:1.5px dotted rgba(243,239,230,.55)}
-.pause .mot.got{padding:0 11px; background:var(--ruban); color:var(--nuit); font-weight:700}
-.mot.got span{border-color:rgba(38,34,30,.55)}
+.bareme small{box-sizing:border-box; margin-left:3px; font-variant-numeric:tabular-nums; font-size:14px; font-weight:500; opacity:.85}
+/* trouvé ou non, un mot garde la même largeur : la liste ne bouge pas d'un joueur à l'autre */
+.pause .mot{height:28px; margin:1px; padding:0 6px; vertical-align:middle; border-radius:6px; background:none; font-size:17px; font-weight:500; line-height:1}
+.pause .mot.got{background:var(--ruban); color:var(--nuit)}
 
 @media (min-width:520px){
   .pause{overflow-x:hidden}
@@ -689,7 +687,7 @@ body.online .volet #lobbyBtn, body:not(.online) .volet #accountBtn, body:not(.on
   .podium{left:calc(50vw - 280px); right:calc(50vw - 280px)} .place{--b:122px} .place.m1{--b:136px}
   .marche{height:148px; padding-top:11px} .m1 .marche{height:176px} .m3 .marche{height:134px} .marche b{font-size:19px} .marche .emos{font-size:21px; line-height:28px} .marche i{font-size:47px} .m1 .marche i{font-size:56px}
   .lignes{grid-area:2 / 1 / -1 / 2; padding-top:20px}
-  .bilan, .pause .mots, .pause #breakMin{grid-column:2} .bilan{padding-top:26px} .compteurs{gap:28px} .compteurs > div{flex:1 1 0} .compteurs b{font-size:40px} .mot{font-size:19px}
+  .bilan, .pause .mots, .pause #breakMin{grid-column:2} .bilan{padding-top:26px} .compteurs{gap:28px} .compteurs > div{flex:1 1 0} .compteurs b{font-size:40px}
   .seul .lignes{display:none} .seul .bilan, .seul .mots, .pause .seul #breakMin{grid-column:1 / -1}      /* trois joueurs ou moins : toute la largeur */
 }
 /* Définition d'un mot */
@@ -1512,7 +1510,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     const e = breakSel < 0 ? null : NET.leaderboard[breakSel], set = wordSetFor(breakSel), score = e ? e.score : state.score;
     const max = breakAll.reduce((s, w) => s + scoreFor(w.length), 0), n = breakAll.length, got = n ? breakAll.filter((w) => set.has(w)).length : set.size;
     const compteur = (x, y, nom) => `<div><p><b>${x}</b>${nom}${x > 1 ? "s" : ""}${y ? ` sur ${y}` : ""}</p><div class="jauge"><i style="width:${y ? Math.round(x / y * 100) : 0}%"></i></div></div>`;
-    put(recap, (e ? `<div class="bilanqui"><span>Les mots de ${escT(e.username)}</span><button data-moi>Revoir les miens</button></div>` : "")
+    put(recap, `<div class="bilanqui">${e ? `<span>Les mots de ${escT(e.username)}</span><button data-moi>Revoir les miens</button>` : "<span>Tes mots</span>"}</div>`
       + `<div class="compteurs">${compteur(score, max, "point")}${compteur(got, n, "mot")}</div>`);
     if (!n) return put(list, `<p class="aide">Recherche des mots de la grille…</p>`);
     // une section par nombre de points, de la plus chère à la moins chère
@@ -1521,8 +1519,8 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     put(list, `<p class="aide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/></svg>Touche un mot pour lire sa définition</p>`
       + [...par].sort((a, b) => b[0] - a[0]).map(([p, L]) => {
         const k = L.filter((w) => set.has(w)).length;
-        return `<section class="bareme${k ? " des" : ""}"><div><b>${p}</b>point${p > 1 ? "s" : ""}<small aria-label="${k} trouvé${k > 1 ? "s" : ""} sur ${L.length}">${k} / ${L.length}</small></div><div>`
-          + L.sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).map((w) => `<button class="mot${set.has(w) ? " got" : ""}" data-w="${w}"><span>${w}</span></button>`).join("") + "</div></section>";
+        return `<section class="bareme${k ? " des" : ""}"><span class="pts"><b>${p}</b>pt${p > 1 ? "s" : ""}<small style="min-width:${2 * String(L.length).length + .7}ch" aria-label="${k} trouvé${k > 1 ? "s" : ""} sur ${L.length}">${k}/${L.length}</small></span>`
+          + L.sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).map((w) => `<button class="mot${set.has(w) ? " got" : ""}" data-w="${w}">${w}</button>`).join("") + "</section>";
       }).join(""));
   }
 
