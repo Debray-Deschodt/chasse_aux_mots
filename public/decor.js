@@ -158,10 +158,10 @@ window.Decor = (() => {
   function banderole(o){
     const k = hautBande(o), y = 290 - o.visible + (o.haut || 0) + k, h = k < 110 ? 34 : 40, t = k < 110 ? 23 : 27;
     const bx = o.cadre ? Math.round(o.cadre[0]) - 30 : -20, bl = o.cadre ? Math.round(o.cadre[2]) + 60 : 430;
-    return `<g transform="rotate(-4 195 ${f1(y)})"><rect x="${bx}" y="${f1(y - h / 2)}" width="${bl}" height="${h}" fill="#e6175d"/>`
+    return `<g class="bande"><g transform="rotate(-4 195 ${f1(y)})"><rect x="${bx}" y="${f1(y - h / 2)}" width="${bl}" height="${h}" fill="#e6175d"/>`
       + `<text x="21" y="${f1(y + t * .37)}" font-size="${t}" letter-spacing=".3" fill="#fff" style="font-family:Anton,sans-serif">CHASSE AUX MOTS</text></g>`
       + `<g transform="translate(57.5 ${f1(y + h / 2 + (k < 110 ? 21 : 23.5))}) rotate(8)"><rect x="-37.5" y="${k < 110 ? -10 : -12}" width="75" height="${k < 110 ? 20 : 24}" fill="#191613"/>`      // collée sur le bord du bandeau
-      + `<text x="-27.5" y="4.5" font-size="12.5" letter-spacing="1.4" font-weight="700" fill="#fff" style="font-family:'Space Grotesk',sans-serif">LE DÉFI</text></g>`;
+      + `<text x="-27.5" y="4.5" font-size="12.5" letter-spacing="1.4" font-weight="700" fill="#fff" style="font-family:'Space Grotesk',sans-serif">LE DÉFI</text></g></g>`;
   }
 
   const VAGUE = "M-40 108C-20 102 0 102 20 108S60 114 80 108S120 102 140 108S180 114 200 108S240 102 260 108S300 114 320 108S360 102 380 108S420 114 440 108";

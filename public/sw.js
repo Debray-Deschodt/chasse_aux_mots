@@ -5,10 +5,10 @@
 //  - Fichiers statiques (icônes, manifeste, dessins) : cache-first, complété par le réseau.
 //  - Tout le reste (Montage, etc.) : le service worker n'y touche pas.
 //  - /api/* : jamais mis en cache (état, scores, auth passent toujours par le réseau).
-const CACHE = "cam-v10";   // à augmenter dès que animaux.js, decor.js ou une icône change
+const CACHE = "cam-v11";   // à augmenter dès que animaux.js, decor.js ou une icône change
 // ?v= : le même numéro que dans index.html, à augmenter en même temps. Une nouvelle page ne reçoit ainsi jamais les anciens dessins.
 const SHELL = [
-  "/", "/manifest.webmanifest", "/animaux.js?v=10", "/decor.js?v=10",
+  "/", "/manifest.webmanifest", "/animaux.js?v=11", "/decor.js?v=11",
   "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"
 ];
 
