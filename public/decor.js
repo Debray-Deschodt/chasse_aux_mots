@@ -85,13 +85,13 @@ window.Decor = (() => {
   const etoiles = (n, x0, w, h) => `<g fill="#f3eeda">` + suite(n, (i) => `<circle cx="${Math.round(x0 + al(i, 1) * w)}" cy="${Math.round(8 + al(i, 2) * h)}" r="${f1(0.7 + al(i, 3))}"/>`) + "</g>";
 
   // o : { animal, present, heure, meteo, pause, visible }   visible = hauteur affichée, en unités du dessin
-  // Le bas du dessin est toujours à y = 290 ; à la pause il commence plus haut (44 unités de ciel en plus).
+  // haut = hauteur prise par l'encoche du téléphone. Le bas du dessin est toujours à y = 290 ; le ciel monte plus ou moins haut.
   function scene(o){
     const a = animal(o.animal);
     return a.mer ? mer(o, a) : terre(o, a);
   }
   const toile = (o, x) => {
-    const y0 = o.pause ? -44 : 0;
+    const y0 = o.pause ? -44 : -30;
     return `<svg aria-hidden="true" viewBox="0 ${y0} 390 ${290 - y0}" preserveAspectRatio="xMidYMax slice">${x}</svg>`;
   };
 
@@ -120,12 +120,25 @@ window.Decor = (() => {
     s += `<path d="${[[-4, 256, 150], [38, 262, 104], [392, 258, 168], [360, 266, 92]].map((t) => sapin(...t)).join("")}" fill="${k3}"/>`
       + `<path d="M0 262C90 236 250 232 390 252V291H0Z" fill="${sol}"/>`;
     if (blanc) s += `<path d="M0 284C110 270 270 292 390 274V291H0Z" fill="${a.fond}"/>`;
+    if (!pause) s += banderole(o);
+    let boite = null;                                                              // place de l'animal, pour sa bulle
     if (o.present && !pause){
-      const t = Math.min(196, Math.max(60, (o.visible - 58) / 0.945));            // plus petit si l'écran est court
+      const t = Math.min(196, Math.max(60, (o.visible - (o.haut || 0) - 58) / 0.945));   // plus petit si l'écran est court
+      boite = [356 - t, 247 - t * 0.945, t];
       s += `<ellipse cx="${f1(356 - t / 2)}" cy="251" rx="${f1(t * 0.316)}" ry="6" opacity=".16"/>`
         + `<g data-saut><svg x="${f1(356 - t)}" y="${f1(247 - t * 0.945)}" width="${f1(t)}" height="${f1(t)}" viewBox="0 0 200 200" overflow="visible">${dessin(o.animal, nuit)}</svg></g>`;
     }
-    return { html: toile(o, s) + (meteo === "pluie" || blanc ? averse(meteo, nuit, 0) : ""), encre: H.encre, ciel: c0, fond: a.fond, ruban: a.ruban };
+    return { html: toile(o, s) + (meteo === "pluie" || blanc ? averse(meteo, nuit, 0) : ""), encre: H.encre, ciel: c0, fond: a.fond, ruban: a.ruban, boite, k: pause ? 0 : hautBande(o) };
+  }
+
+  // La banderole rose du titre, derrière l'animal. k = distance entre le haut de l'écran et son milieu.
+  const hautBande = (o) => Math.max(84, Math.min(134, (o.visible - (o.haut || 0)) * 0.42));
+  function banderole(o){
+    const k = hautBande(o), y = 290 - o.visible + (o.haut || 0) + k, h = k < 110 ? 34 : 40, t = k < 110 ? 23 : 27;
+    return `<g transform="rotate(-4 195 ${f1(y)})"><rect x="-20" y="${f1(y - h / 2)}" width="430" height="${h}" fill="#e6175d"/>`
+      + `<text x="21" y="${f1(y + t * .37)}" font-size="${t}" letter-spacing=".3" fill="#fff" style="font-family:Anton,sans-serif">CHASSE AUX MOTS</text></g>`
+      + `<g transform="translate(20 ${f1(y + h / 2 + (k < 110 ? 26 : 29))}) rotate(-4)"><rect y="-11" width="75" height="${k < 110 ? 20 : 24}" fill="#191613"/>`
+      + `<text x="10" y="${k < 110 ? 4 : 6}" font-size="12.5" letter-spacing="1.4" font-weight="700" fill="#fff" style="font-family:'Space Grotesk',sans-serif">LE DÉFI</text></g>`;
   }
 
   const VAGUE = "M-40 108C-20 102 0 102 20 108S60 114 80 108S120 102 140 108S180 114 200 108S240 102 260 108S300 114 320 108S360 102 380 108S420 114 440 108";
@@ -171,12 +184,15 @@ window.Decor = (() => {
       + ondule([[14, 274, 150, 1], [44, 276, 96, 3]], g3, 7) + ondule([[380, 274, 138, 5], [354, 276, 74, 2]], g3, 9)
       + `<path d="M0 268C80 250 250 246 390 262V291H0Z" fill="${a.fond}"/>`;
     if (blanc) s += `<g transform="translate(0 ${dy})"><g style="animation:br 24s ease-in-out infinite"><path d="M196 102H262L256 112H202ZM316 100H372L368 112H322Z" fill="#f4f9fb"/><path d="M202 112H256L240 128L220 124ZM322 112H368L350 132L334 122Z" fill="#c8dfe6" opacity=".8"/></g></g>`;
+    if (!pause) s += banderole(o);
+    let boite = null;                                                              // place de l'animal, pour sa bulle
     if (o.present && !pause){
-      const t = Math.min(150, Math.max(60, o.visible - 40));
+      const t = Math.min(150, Math.max(60, o.visible - (o.haut || 0) - 40));
+      boite = [247 - t / 2, 264 - t, t];
       s += `<g data-saut><svg x="${f1(247 - t / 2)}" y="${f1(264 - t)}" width="${f1(t)}" height="${f1(t)}" viewBox="0 0 200 200" overflow="visible"><g style="animation:fl 6.5s ease-in-out infinite">${dessin(o.animal, nuit)}</g></svg></g>`;
     }
     s += `<g fill="none" stroke="#fff" stroke-width="1.2">` + suite(11, (i) => `<circle cx="${Math.round(130 + al(i, 1) * 235)}" cy="${Math.round(236 + al(i, 2) * 26)}" r="${f1(1.6 + al(i, 3) * 3)}" style="animation:bu ${f1(6 + al(i, 5) * 6)}s linear ${f1(-al(i, 6) * 11)}s infinite"/>`) + "</g>";
-    return { html: toile(o, s) + (meteo === "pluie" || blanc ? averse(meteo, nuit, 290 - surf) : ""), encre: H.encre, ciel: s0, fond: a.fond, ruban: a.ruban };
+    return { html: toile(o, s) + (meteo === "pluie" || blanc ? averse(meteo, nuit, 290 - surf) : ""), encre: H.encre, ciel: s0, fond: a.fond, ruban: a.ruban, boite, k: pause ? 0 : hautBande(o) };
   }
 
   return { scene, portrait, animal, mix };
