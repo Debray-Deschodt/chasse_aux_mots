@@ -218,18 +218,18 @@ async function doFlush() {
 // Top 10 par fenêtre : meilleur par joueur (le bare-column suit le MAX, donc le bon pseudo)
 async function topScores(sinceMs) {
   const r = await scoresDb.execute({
-    sql: `SELECT username, MAX(score) AS best FROM results WHERE ts >= ? AND score > 0 GROUP BY user_id ORDER BY best DESC LIMIT 10`,
+    sql: `SELECT user_id, username, MAX(score) AS best FROM results WHERE ts >= ? AND score > 0 GROUP BY user_id ORDER BY best DESC LIMIT 10`,
     args: [sinceMs],
   });
-  return r.rows.map((x) => ({ username: x.username, score: Number(x.best) }));
+  return r.rows.map((x) => ({ id: String(x.user_id), username: x.username, score: Number(x.best) }));
 }
 async function topProportion(sinceMs) {
   const r = await scoresDb.execute({
-    sql: `SELECT username, found, total, MAX(CAST(found AS REAL)/total) AS prop
+    sql: `SELECT user_id, username, found, total, MAX(CAST(found AS REAL)/total) AS prop
           FROM results WHERE ts >= ? AND total > 0 AND found > 0 GROUP BY user_id ORDER BY prop DESC LIMIT 10`,
     args: [sinceMs],
   });
-  return r.rows.map((x) => ({ username: x.username, prop: Number(x.prop), found: Number(x.found), total: Number(x.total) }));
+  return r.rows.map((x) => ({ id: String(x.user_id), username: x.username, prop: Number(x.prop), found: Number(x.found), total: Number(x.total) }));
 }
 
 // Palmarès gardé en mémoire : recalculé seulement quand il change (ou quand le jour change)
@@ -244,6 +244,20 @@ function getRecords() {
   const entry = recordsCache = { day: w.day, data };
   data.catch(() => { if (recordsCache === entry) recordsCache = null; });   // un échec n'est pas gardé
   return data;
+}
+
+// Ce qui est envoyé : jamais l'identifiant d'un joueur, mais son code public ; et pour chaque premier, son animal
+async function publicRecords() {
+  const data = await getRecords(), out = {};
+  for (const quoi of Object.keys(data)) {
+    out[quoi] = {};
+    for (const quand of Object.keys(data[quoi])) {
+      out[quoi][quand] = await Promise.all(data[quoi][quand].map(async ({ id, ...e }, i) => ({
+        ...e, code: (referrals.get(id) || {}).code || "", ...(i === 0 ? await companionOf(id) : {}),
+      })));
+    }
+  }
+  return out;
 }
 
 // Fenêtres : depuis minuit (jour) et depuis lundi (semaine), en heure de Paris ; all-time
@@ -760,7 +774,7 @@ const server = http.createServer(async (req, res) => {
     // Palmarès persistant : meilleurs scores + meilleure proportion (jour / semaine / all-time)
     if (req.method === "GET" && pathname === "/api/records") {
       await flushFinishedRounds().catch(() => {});   // inclut la manche qui vient de finir
-      return send(res, 200, await getRecords());
+      return send(res, 200, await publicRecords());
     }
 
     // Définition d'un mot (Wiktionnaire, mise en cache)
