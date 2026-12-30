@@ -332,7 +332,7 @@ body.authed .moi small, body:not(.online) .moi{display:none}
 .forming .hint{color:inherit; font-size:clamp(13px, 3.8vw, 16px); font-weight:400; opacity:.85}
 .boardwrap{width:var(--cote); max-width:none; padding:0; border:none; border-radius:0; background:none; box-shadow:none; z-index:0}
 .grid{gap:1.7%; z-index:auto}
-.tile, .tile.sel{background:none; box-shadow:none; transform:none; color:var(--nuit); font-family:var(--ui); font-weight:500; font-size:11.2cqw; line-height:1; border-radius:0}
+.tile, .tile.sel{background:none; box-shadow:none; transform:none; color:var(--nuit); font-family:var(--ui); font-weight:500; font-size:9.6cqw; line-height:1; border-radius:0}
 .tile::before{content:""; position:absolute; inset:0; z-index:1; border-radius:7px; background:var(--papier)}
 .tile span{position:relative; z-index:3}
 .tile.pop{animation:none}
@@ -385,7 +385,7 @@ body.authed .moi small, body:not(.online) .moi{display:none}
 /* ---------- Cases touchées ----------
    Pendant le tracé : teinte de l'animal (--case, calculée dans renderDecor) et trait de liaison.
    Doigt relâché : vert = trouvé, rouge = refusé, gris = déjà trouvé. */
-:root{--bon:#2b9159; --bon2:#5cc08a; --non:#bf4336; --non2:#e07a6d; --deja:#857d72; --deja2:#b0a89c}
+:root{--bon:#557f66; --bon2:#86ab94; --non:#985a50; --non2:#bd8b82; --deja:#7d766c; --deja2:#a39c91}
 .tile.sel{color:#fff}
 .tile.sel::before{background:var(--case); box-shadow:0 0 0 2px var(--ruban)}
 .tile.bon, .tile.non, .tile.deja{color:#fff}
@@ -394,16 +394,16 @@ body.authed .moi small, body:not(.online) .moi{display:none}
 .tile.deja::before{background:var(--deja)}
 /* on anime la case et la lettre séparément : animer le tout ferait passer le trait devant la lettre */
 .tile.bon::before, .tile.bon span{animation:bon .32s ease-out}
-.tile.non::before, .tile.non span{animation:non .28s}
+.tile.non::before, .tile.non span{animation:non .18s}
 @keyframes bon{40%{transform:scale(1.09)}}
-@keyframes non{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes non{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .svgpath polyline{stroke-width:calc(var(--cote, 80px) * .24)}
 #trace{stroke:var(--ruban); opacity:.42}
 #traceMot{opacity:.6}
 #traceMot.bon{stroke:var(--bon2)} #traceMot.non{stroke:var(--non2)} #traceMot.deja{stroke:var(--deja2)}
-.forming .w.ok, .forming .w.burn{color:#a5e6bf}
-.forming .w.ok ~ .pts, .forming .w.burn ~ .pts{color:#a5e6bf; font-size:30px; font-weight:500; animation:bon .32s ease-out}
-.forming .w.no{color:#f2b3a9}
+.forming .w.ok, .forming .w.burn{color:#bcd9c7}
+.forming .w.ok ~ .pts, .forming .w.burn ~ .pts{color:#bcd9c7; font-size:30px; font-weight:500; animation:bon .32s ease-out}
+.forming .w.no{color:#e2bdb6}
 
 /* Fenêtres plein écran : Mes animaux, Paramètres */
 .overlay.plein{padding:0; background:var(--fond); align-items:stretch; transition:background-color .4s}
@@ -822,7 +822,7 @@ const DICT_B64 = "H4sIAAAAAAACA2RdaZPjKBL9Pv9SXWbU7FpWDQLHVP/6DZH5DrwR3cXLkyMTCa
     traceMot.setAttribute("points", pointsOf(path)); traceMot.setAttribute("class", kind);
     resTiles = path.map((p) => tileAt(p.r, p.c));
     for (const t of resTiles) t.classList.add(kind);
-    resT = setTimeout(clearResult, kind === "bon" ? 650 : 450);
+    resT = setTimeout(clearResult, kind === "bon" ? 650 : 200);
   }
 
   // ---------- Sons (Web Audio, zéro fichier) ----------
