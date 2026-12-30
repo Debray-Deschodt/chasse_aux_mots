@@ -5,9 +5,10 @@
 //  - Fichiers statiques (icônes, manifeste, dessins) : cache-first, complété par le réseau.
 //  - Tout le reste (Montage, etc.) : le service worker n'y touche pas.
 //  - /api/* : jamais mis en cache (état, scores, auth passent toujours par le réseau).
-const CACHE = "cam-v6";   // à augmenter dès que animaux.js, decor.js ou une icône change
+const CACHE = "cam-v7";   // à augmenter dès que animaux.js, decor.js ou une icône change
+// ?v= : le même numéro que dans index.html, à augmenter en même temps. Une nouvelle page ne reçoit ainsi jamais les anciens dessins.
 const SHELL = [
-  "/", "/manifest.webmanifest", "/animaux.js", "/decor.js",
+  "/", "/manifest.webmanifest", "/animaux.js?v=7", "/decor.js?v=7",
   "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"
 ];
 
@@ -30,10 +31,11 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;                 // POST (scores, auth) -> réseau direct
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;       // ressources tierces -> on ne touche pas
-  if (!SHELL.includes(url.pathname)) return;        // uniquement les fichiers du jeu (ni API, ni Montage)
+  const page = req.mode === "navigate" && url.pathname === "/";
+  if (!page && !SHELL.includes(url.pathname + url.search)) return;        // uniquement les fichiers du jeu (ni API, ni Montage)
 
   // Page : on tente le réseau d'abord, et on garde une copie pour le hors-ligne
-  if (req.mode === "navigate") {
+  if (page) {
     e.respondWith(
       fetch(req, { cache: "no-store" })
         .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put("/", copy)); } return res; })

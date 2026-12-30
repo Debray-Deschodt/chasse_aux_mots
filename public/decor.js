@@ -137,7 +137,7 @@ window.Decor = (() => {
     const k = hautBande(o), y = 290 - o.visible + (o.haut || 0) + k, h = k < 110 ? 34 : 40, t = k < 110 ? 23 : 27;
     return `<g transform="rotate(-4 195 ${f1(y)})"><rect x="-20" y="${f1(y - h / 2)}" width="430" height="${h}" fill="#e6175d"/>`
       + `<text x="21" y="${f1(y + t * .37)}" font-size="${t}" letter-spacing=".3" fill="#fff" style="font-family:Anton,sans-serif">CHASSE AUX MOTS</text></g>`
-      + `<g transform="translate(20 ${f1(y + h / 2 + (k < 110 ? 26 : 29))}) rotate(-4)"><rect y="-11" width="75" height="${k < 110 ? 20 : 24}" fill="#191613"/>`
+      + `<g transform="translate(20 ${f1(y + h / 2 + (k < 110 ? 31 : 34))}) rotate(-9)"><rect y="-11" width="75" height="${k < 110 ? 20 : 24}" fill="#191613"/>`
       + `<text x="10" y="${k < 110 ? 4 : 6}" font-size="12.5" letter-spacing="1.4" font-weight="700" fill="#fff" style="font-family:'Space Grotesk',sans-serif">LE DÉFI</text></g>`;
   }
 
